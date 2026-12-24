@@ -1,4 +1,5 @@
 import { Button, Container, Group, Text } from '@mantine/core';
+import type { ReactNode } from 'react';
 import { Link, useMatch } from 'react-router';
 import classes from './Header.module.css';
 
@@ -22,30 +23,38 @@ function LogoIcon() {
   );
 }
 
-export function Header() {
-  const isBooking = useMatch('/book') !== null;
+function HeaderLink({ to, children }: { to: string; children: ReactNode }) {
+  const isCurrent = useMatch(to) !== null;
 
+  return (
+    <Button
+      component={Link}
+      to={to}
+      px={{ base: 'xs', sm: 'md' }}
+      variant={isCurrent ? 'light' : 'subtle'}
+      color="gray"
+      aria-current={isCurrent ? 'page' : undefined}
+    >
+      {children}
+    </Button>
+  );
+}
+
+export function Header() {
   return (
     <header className={classes.header}>
       <Container size="lg" h="100%">
         <Group h="100%" justify="space-between" wrap="nowrap">
-          <Link to="/" className={classes.logo}>
+          <Link to="/" className={classes.logo} aria-label="Календарь звонков">
             <LogoIcon />
-            <Text component="span" fw={700}>
+            <Text component="span" fw={700} visibleFrom="xs">
               Календарь звонков
             </Text>
           </Link>
-          <nav>
-            <Button
-              component={Link}
-              to="/book"
-              variant={isBooking ? 'light' : 'subtle'}
-              color="gray"
-              aria-current={isBooking ? 'page' : undefined}
-            >
-              Записаться
-            </Button>
-          </nav>
+          <Group component="nav" gap={0} wrap="nowrap">
+            <HeaderLink to="/book">Записаться</HeaderLink>
+            <HeaderLink to="/events">Предстоящие события</HeaderLink>
+          </Group>
         </Group>
       </Container>
     </header>

@@ -1,5 +1,5 @@
-import type { BookingConfirmation, CreateBookingRequest } from '@app/shared';
-import { and, gte, isNull } from 'drizzle-orm';
+import type { BookingConfirmation, CreateBookingRequest, UpcomingBooking } from '@app/shared';
+import { and, asc, eq, gt, gte, isNull } from 'drizzle-orm';
 import type { Database } from './db/client.ts';
 import { bookings } from './db/schema.ts';
 
@@ -25,4 +25,33 @@ export async function createBooking(
     .onConflictDoNothing()
     .returning({ id: bookings.id, startsAt: bookings.startsAt });
   return booking && { id: booking.id, startsAt: booking.startsAt.toISOString() };
+}
+
+const isUpcoming = (now: Date) => and(isNull(bookings.cancelledAt), gt(bookings.startsAt, now));
+
+/** Upcoming bookings, the nearest first. */
+export async function getUpcomingBookings(db: Database, now: Date): Promise<UpcomingBooking[]> {
+  const rows = await db
+    .select()
+    .from(bookings)
+    .where(isUpcoming(now))
+    .orderBy(asc(bookings.startsAt));
+  return rows.map(({ id, startsAt, guestName, guestEmail, comment, createdAt }) => ({
+    id,
+    startsAt: startsAt.toISOString(),
+    guestName,
+    guestEmail,
+    comment: comment ?? undefined,
+    createdAt: createdAt.toISOString(),
+  }));
+}
+
+/** Returns `false` when there is no upcoming booking with this id. */
+export async function cancelBooking(db: Database, id: string, now: Date): Promise<boolean> {
+  const cancelled = await db
+    .update(bookings)
+    .set({ cancelledAt: now })
+    .where(and(eq(bookings.id, id), isUpcoming(now)))
+    .returning({ id: bookings.id });
+  return cancelled.length > 0;
 }

@@ -1,12 +1,19 @@
 import {
+  zCancelBookingPath,
   zCreateBookingRequest,
   type ApiError,
   type HealthResponse,
   type SlotList,
+  type UpcomingBookingList,
 } from '@app/shared';
 import { sql } from 'drizzle-orm';
 import express, { type Express } from 'express';
-import { createBooking, getTakenStartTimes } from './bookings.ts';
+import {
+  cancelBooking,
+  createBooking,
+  getTakenStartTimes,
+  getUpcomingBookings,
+} from './bookings.ts';
 import type { Database } from './db/client.ts';
 import { errorHandler } from './errors.ts';
 import { createOwnerAuth } from './ownerAuth.ts';
@@ -69,8 +76,27 @@ export function createApp({ db, now, ownerPassword, staticDir }: AppOptions): Ex
     res.status(201).json(booking);
   });
 
-  const { sessionRoutes } = createOwnerAuth({ password: ownerPassword, now });
+  const { sessionRoutes, requireOwner } = createOwnerAuth({ password: ownerPassword, now });
   api.use('/session', sessionRoutes);
+
+  api.get('/bookings', requireOwner, async (_req, res) => {
+    const body: UpcomingBookingList = {
+      ownerTimeZone: SCHEDULE.ownerTimeZone,
+      slotDurationMinutes: SCHEDULE.slotDurationMinutes,
+      bookings: await getUpcomingBookings(db, now()),
+    };
+    res.json(body);
+  });
+
+  api.post('/bookings/:id/cancel', requireOwner, async (req, res) => {
+    const path = zCancelBookingPath.safeParse(req.params);
+    if (!path.success || !(await cancelBooking(db, path.data.id, now()))) {
+      const body: ApiError = { error: 'Booking not found' };
+      res.status(404).json(body);
+      return;
+    }
+    res.status(204).end();
+  });
 
   api.use((_req, res) => {
     const body: ApiError = { error: 'Not found' };

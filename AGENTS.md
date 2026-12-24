@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Hexlet study project "Календарь звонков" (call booking). Guests can book free slots; the owner signs in on `/events`, but the list of bookings does not exist yet. UI text and README are in Russian; code and comments are in English.
+Hexlet study project "Календарь звонков" (call booking). Guests book free slots on `/book`; the owner signs in on `/events` to see and cancel upcoming bookings. UI text and README are in Russian; code and comments are in English.
 
 ## Hard constraints
 
@@ -24,7 +24,7 @@ Run everything from the root (npm workspaces, single lockfile).
 - `shared` is consumed from `shared/dist`, so after editing it run `npm run build:shared` before workspace-level tests or typechecks. Root `dev`, `test`, `typecheck` and `build` already do this.
 - `backend/src/server.ts` is the entrypoint; `backend/src/app.ts` (`createApp`) takes the database, the clock and the owner's password as arguments so tests need no open port and do not depend on the current date.
 - Owner routes must go through `requireOwner`, returned by the `createOwnerAuth` call in `backend/src/app.ts`, which answers `401` without a valid session.
-- Slots are computed in `backend/src/slots.ts`, which also holds the schedule. The frontend gets the owner time zone and slot duration from `GET /api/slots`: don't hard-code them there. The one exception is the label in `BookingPage.tsx`, whose text the spec fixes: update it if the time zone changes.
+- Slots are computed in `backend/src/slots.ts`, which also holds the schedule. The frontend gets the owner time zone and slot duration from `GET /api/slots` and `GET /api/bookings`: don't hard-code them there. The one exception is the label in `OwnerTimeLabel.tsx`, whose text the spec fixes: update it if the time zone changes.
 - In production one container serves both the API and `frontend/dist`. In dev, Vite proxies `/api` to the backend, so there is no CORS setup.
 - Node runs backend sources and `e2e/run.ts` directly through type stripping: relative imports need the `.ts` extension, and enums, namespaces and parameter properties are not allowed.
 - When adding a workspace, also add its `package.json` to the `manifests` stage in `Dockerfile`, and its output to the `runtime` stage if needed there.

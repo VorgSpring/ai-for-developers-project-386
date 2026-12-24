@@ -1,7 +1,11 @@
-import { Alert, Box, Button, Container, Group, Loader, Text, Title } from '@mantine/core';
+import { Alert, Box, Button, Container, Group, Title } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { fetchSession, sessionQueryKey, signOut } from '../api/session.ts';
+import { LoadingError } from '../components/LoadingError.tsx';
+import { LoadingStatus } from '../components/LoadingStatus.tsx';
+import { OwnerTimeLabel } from '../components/OwnerTimeLabel.tsx';
 import { SignInForm } from '../components/SignInForm.tsx';
+import { UpcomingBookings } from '../components/UpcomingBookings.tsx';
 import { useSessionMutation } from '../useSessionMutation.ts';
 
 function OwnerContent() {
@@ -14,9 +18,13 @@ function OwnerContent() {
           Сервер не ответил или вернул ошибку. Попробуйте ещё раз.
         </Alert>
       )}
-      <Button variant="default" loading={isPending} onClick={() => mutate()}>
-        Выйти
-      </Button>
+      <Group justify="space-between" mb="lg">
+        <OwnerTimeLabel />
+        <Button variant="default" loading={isPending} onClick={() => mutate()}>
+          Выйти
+        </Button>
+      </Group>
+      <UpcomingBookings />
     </>
   );
 }
@@ -29,25 +37,15 @@ function EventsContent() {
     networkMode: 'always',
   });
 
-  if (isPending) {
-    return (
-      <Group role="status">
-        <Loader size="sm" />
-        <Text>Проверяем вход…</Text>
-      </Group>
-    );
-  }
+  if (isPending) return <LoadingStatus label="Проверяем вход…" />;
 
   if (!data) {
     return (
-      <Alert color="red" title="Не удалось проверить вход">
-        <Text size="sm" mb="md">
-          Сервер не ответил или вернул ошибку. Попробуйте ещё раз.
-        </Text>
-        <Button variant="default" loading={isFetching} onClick={() => refetch()}>
-          Повторить
-        </Button>
-      </Alert>
+      <LoadingError
+        title="Не удалось проверить вход"
+        isRetrying={isFetching}
+        onRetry={() => void refetch()}
+      />
     );
   }
 

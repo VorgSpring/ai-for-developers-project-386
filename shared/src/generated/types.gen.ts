@@ -69,6 +69,56 @@ export type SlotList = {
 
 export type SlotStatus = 'free' | 'taken';
 
+export type UpcomingBooking = {
+    id: string;
+    startsAt: string;
+    guestName: string;
+    guestEmail: string;
+    comment?: string;
+    createdAt: string;
+};
+
+/**
+ * Bookings that are not cancelled and whose slot has not started yet, the nearest first.
+ */
+export type UpcomingBookingList = {
+    /**
+     * IANA name of the time zone in which dates and times are shown.
+     */
+    ownerTimeZone: string;
+    slotDurationMinutes: number;
+    bookings: Array<UpcomingBooking>;
+};
+
+export type ListUpcomingBookingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/bookings';
+};
+
+export type ListUpcomingBookingsErrors = {
+    /**
+     * Access is unauthorized.
+     */
+    401: ApiError;
+    /**
+     * An unexpected error response.
+     */
+    default: ApiError;
+};
+
+export type ListUpcomingBookingsError = ListUpcomingBookingsErrors[keyof ListUpcomingBookingsErrors];
+
+export type ListUpcomingBookingsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: UpcomingBookingList;
+};
+
+export type ListUpcomingBookingsResponse = ListUpcomingBookingsResponses[keyof ListUpcomingBookingsResponses];
+
 export type CreateBookingData = {
     body: CreateBookingRequest;
     path?: never;
@@ -101,6 +151,41 @@ export type CreateBookingResponses = {
 };
 
 export type CreateBookingResponse = CreateBookingResponses[keyof CreateBookingResponses];
+
+export type CancelBookingData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/bookings/{id}/cancel';
+};
+
+export type CancelBookingErrors = {
+    /**
+     * Access is unauthorized.
+     */
+    401: ApiError;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: ApiError;
+    /**
+     * An unexpected error response.
+     */
+    default: ApiError;
+};
+
+export type CancelBookingError = CancelBookingErrors[keyof CancelBookingErrors];
+
+export type CancelBookingResponses = {
+    /**
+     * There is no content to send for this request, but the headers may be useful.
+     */
+    204: void;
+};
+
+export type CancelBookingResponse = CancelBookingResponses[keyof CancelBookingResponses];
 
 export type GetHealthData = {
     body?: never;

@@ -1,9 +1,7 @@
-import express from 'express';
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { createDatabase } from '../src/db/client.ts';
-import { createOwnerAuth } from '../src/ownerAuth.ts';
 import { getTestDatabaseUrl } from './database-url.ts';
 
 const PASSWORD = 'correct horse';
@@ -173,15 +171,10 @@ describe('sign-in attempt limit', () => {
 });
 
 describe('owner routes', () => {
-  // The app has no owner routes yet, so the check guards a route of its own here.
-  const ownerApp = express();
-  const { requireOwner } = createOwnerAuth({ password: PASSWORD, now });
-  ownerApp.get('/', requireOwner, (_req, res) => {
-    res.json('private');
-  });
+  const getBookings = () => request(app).get('/api/bookings');
 
   it('return 401 unless the owner is signed in', async () => {
-    const response = await request(ownerApp).get('/');
+    const response = await getBookings();
 
     expect(response.status).toBe(401);
     expect(response.body).toEqual({ error: 'Sign in required' });
@@ -190,20 +183,17 @@ describe('owner routes', () => {
   it('return 401 for an expired or forged cookie', async () => {
     const cookie = getCookie(await signIn());
 
-    const forged = await request(ownerApp).get('/').set('Cookie', cookie.replace('s%3A', 's%3A9'));
+    const forged = await getBookings().set('Cookie', cookie.replace('s%3A', 's%3A9'));
     expect(forged.status).toBe(401);
 
     currentTime = START + 7 * DAY_MS;
-    const expired = await request(ownerApp).get('/').set('Cookie', cookie);
+    const expired = await getBookings().set('Cookie', cookie);
     expect(expired.status).toBe(401);
   });
 
   it('are available to the signed-in owner', async () => {
-    const response = await request(ownerApp)
-      .get('/')
-      .set('Cookie', getCookie(await signIn()));
+    const response = await getBookings().set('Cookie', getCookie(await signIn()));
 
     expect(response.status).toBe(200);
-    expect(response.body).toBe('private');
   });
 });

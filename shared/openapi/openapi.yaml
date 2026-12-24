@@ -40,6 +40,61 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateBookingRequest'
+    get:
+      operationId: listUpcomingBookings
+      description: Lists upcoming bookings for the signed-in owner.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpcomingBookingList'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /bookings/{id}/cancel:
+    post:
+      operationId: cancelBooking
+      description: Cancels an upcoming booking for the signed-in owner, which makes its slot free again.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: 'There is no content to send for this request, but the headers may be useful. '
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /health:
     get:
       operationId: getHealth
@@ -281,6 +336,47 @@ components:
       enum:
         - free
         - taken
+    UpcomingBooking:
+      type: object
+      required:
+        - id
+        - startsAt
+        - guestName
+        - guestEmail
+        - createdAt
+      properties:
+        id:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+        guestName:
+          type: string
+        guestEmail:
+          type: string
+        comment:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    UpcomingBookingList:
+      type: object
+      required:
+        - ownerTimeZone
+        - slotDurationMinutes
+        - bookings
+      properties:
+        ownerTimeZone:
+          type: string
+          description: IANA name of the time zone in which dates and times are shown.
+        slotDurationMinutes:
+          type: integer
+          format: int32
+        bookings:
+          type: array
+          items:
+            $ref: '#/components/schemas/UpcomingBooking'
+      description: Bookings that are not cancelled and whose slot has not started yet, the nearest first.
 servers:
   - url: /api
     description: Same origin as the frontend

@@ -95,6 +95,58 @@ op createBooking(@body body: CreateBookingRequest):
     }
   | ApiError;
 
+model UpcomingBooking {
+  id: string;
+  startsAt: utcDateTime;
+  guestName: string;
+  guestEmail: string;
+  comment?: string;
+  createdAt: utcDateTime;
+}
+
+/** Bookings that are not cancelled and whose slot has not started yet, the nearest first. */
+model UpcomingBookingList {
+  /** IANA name of the time zone in which dates and times are shown. */
+  ownerTimeZone: string;
+
+  slotDurationMinutes: int32;
+  bookings: UpcomingBooking[];
+}
+
+/** Lists upcoming bookings for the signed-in owner. */
+@route("/bookings")
+@get
+op listUpcomingBookings():
+  | UpcomingBookingList
+  | {
+      /** The owner is not signed in. */
+      @statusCode _: 401;
+
+      @body body: ApiError;
+    }
+  | ApiError;
+
+/** Cancels an upcoming booking for the signed-in owner, which makes its slot free again. */
+@route("/bookings/{id}/cancel")
+@post
+op cancelBooking(@path @format("uuid") id: string):
+  | {
+      @statusCode _: 204;
+    }
+  | {
+      /** The owner is not signed in. */
+      @statusCode _: 401;
+
+      @body body: ApiError;
+    }
+  | {
+      /** There is no upcoming booking with this id. */
+      @statusCode _: 404;
+
+      @body body: ApiError;
+    }
+  | ApiError;
+
 model Session {
   /** Whether the request comes from the signed-in owner. */
   signedIn: boolean;

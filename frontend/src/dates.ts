@@ -20,6 +20,14 @@ export function getDay(instant: string, timeZone: string): string {
   return new Intl.DateTimeFormat('sv', { dateStyle: 'short', timeZone }).format(new Date(instant));
 }
 
+export function formatDateTime(instant: string, timeZone: string): string {
+  return new Intl.DateTimeFormat('ru', {
+    dateStyle: 'long',
+    timeStyle: 'short',
+    timeZone,
+  }).format(new Date(instant));
+}
+
 export function formatTimeRange(
   startsAt: string,
   durationMinutes: number,

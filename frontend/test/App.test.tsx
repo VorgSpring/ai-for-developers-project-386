@@ -27,9 +27,12 @@ describe('home page', () => {
 });
 
 describe('header', () => {
-  it('leads to the home page and to booking', async () => {
+  it('leads to the home page, to booking and to upcoming bookings', async () => {
     renderApp(never, '/unknown');
     const header = within(screen.getByRole('banner'));
+
+    await userEvent.click(header.getByRole('link', { name: 'Предстоящие события' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Предстоящие события' })).toBeVisible();
 
     await userEvent.click(header.getByRole('link', { name: 'Записаться' }));
     expect(screen.getByRole('heading', { level: 1, name: 'Запись на звонок' })).toBeVisible();

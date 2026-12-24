@@ -60,12 +60,44 @@ export const zSlotList = z.object({
     slots: z.array(zSlot)
 });
 
+export const zUpcomingBooking = z.object({
+    id: z.string(),
+    startsAt: z.iso.datetime(),
+    guestName: z.string(),
+    guestEmail: z.string(),
+    comment: z.string().optional(),
+    createdAt: z.iso.datetime()
+});
+
+/**
+ * Bookings that are not cancelled and whose slot has not started yet, the nearest first.
+ */
+export const zUpcomingBookingList = z.object({
+    ownerTimeZone: z.string(),
+    slotDurationMinutes: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
+    bookings: z.array(zUpcomingBooking)
+});
+
+/**
+ * The request has succeeded.
+ */
+export const zListUpcomingBookingsResponse = zUpcomingBookingList;
+
 export const zCreateBookingBody = zCreateBookingRequest;
 
 /**
  * The request has succeeded and a new resource has been created as a result.
  */
 export const zCreateBookingResponse = zBookingConfirmation;
+
+export const zCancelBookingPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * There is no content to send for this request, but the headers may be useful.
+ */
+export const zCancelBookingResponse = z.void();
 
 /**
  * The request has succeeded.
