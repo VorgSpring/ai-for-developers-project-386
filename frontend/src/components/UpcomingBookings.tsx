@@ -9,13 +9,15 @@ import { UpcomingBookingCard } from './UpcomingBookingCard.tsx';
 import classes from './UpcomingBookings.module.css';
 
 export function UpcomingBookings() {
-  const [isNoticeShown, setIsNoticeShown] = useState(false);
+  const [isNotUpcomingNoticeShown, setIsNotUpcomingNoticeShown] = useState(false);
   const runOwnerRequest = useOwnerRequest();
   const { data, isPending, isError, isFetching, refetch } = useQuery({
     queryKey: upcomingBookingsQueryKey,
     queryFn: () => runOwnerRequest(fetchUpcomingBookings),
     retry: false,
     networkMode: 'always',
+    // Drops the bookings whose slot starts while the page is open.
+    refetchInterval: 60_000,
     // Guest data must not stay in memory after the owner signs out.
     gcTime: 0,
   });
@@ -32,14 +34,14 @@ export function UpcomingBookings() {
           onRetry={() => void refetch()}
         />
       )}
-      {isNoticeShown && (
+      {isNotUpcomingNoticeShown && (
         <Alert
           color="orange"
           mb="lg"
           title="Этой брони уже нет в списке"
           withCloseButton
           closeButtonLabel="Закрыть"
-          onClose={() => setIsNoticeShown(false)}
+          onClose={() => setIsNotUpcomingNoticeShown(false)}
         >
           Её отменили раньше, или звонок уже начался.
         </Alert>
@@ -53,7 +55,7 @@ export function UpcomingBookings() {
               booking={booking}
               durationMinutes={data.slotDurationMinutes}
               timeZone={data.ownerTimeZone}
-              onNotUpcoming={() => setIsNoticeShown(true)}
+              onNotUpcoming={() => setIsNotUpcomingNoticeShown(true)}
             />
           ))}
         </Stack>

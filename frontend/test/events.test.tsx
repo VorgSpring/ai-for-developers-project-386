@@ -2,7 +2,7 @@ import type { UpcomingBooking } from '@app/shared';
 import { focusManager } from '@tanstack/react-query';
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { never, renderApp } from './helpers.tsx';
 
 const PASSWORD = 'correct horse';
@@ -96,6 +96,7 @@ function refocusWindow() {
 
 afterEach(() => {
   focusManager.setFocused(undefined);
+  vi.useRealTimers();
 });
 
 describe('upcoming bookings', () => {
@@ -153,6 +154,20 @@ describe('upcoming bookings', () => {
 
     expect(await findBookings()).toHaveLength(1);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('drops a booking whose slot has started while the page is open', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const bookings = [anna, boris];
+    renderApp(createServer({ signedIn: true, bookings }).fetchMock, '/events');
+    expect(await findBookings()).toHaveLength(2);
+    bookings.shift();
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+
+    await vi.waitFor(() => expect(screen.queryByText('Анна Петрова')).not.toBeInTheDocument());
+    expect(await findBookings()).toHaveLength(1);
   });
 
   it('warns that the list may be out of date when a refresh fails', async () => {
@@ -244,10 +259,25 @@ describe('cancellation', () => {
     await expect.poll(() => screen.queryByText('Анна Петрова')).not.toBeInTheDocument();
   });
 
+  it('refreshes the list after a cancellation', async () => {
+    const bookings = [anna];
+    await openDialog({ bookings });
+    bookings.push(boris);
+    await confirm();
+
+    expect(await screen.findByText('Борис')).toBeVisible();
+    expect(screen.queryByText('Анна Петрова')).not.toBeInTheDocument();
+  });
+
   it('removes a booking that is no longer upcoming and explains why', async () => {
+    const bookings = [anna, boris];
     await openDialog({
+      bookings,
       failures: {
-        [CANCEL_ANNA]: () => Response.json({ error: 'Booking not found' }, { status: 404 }),
+        [CANCEL_ANNA]: () => {
+          bookings.shift();
+          return Response.json({ error: 'Booking not found' }, { status: 404 });
+        },
       },
     });
     await confirm();

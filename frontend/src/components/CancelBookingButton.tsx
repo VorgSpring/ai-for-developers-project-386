@@ -8,14 +8,14 @@ import { useOwnerRequest } from '../useOwnerRequest.ts';
 interface CancelBookingButtonProps {
   bookingId: string;
   guestName: string;
-  slot: string;
+  slotLabel: string;
   onNotUpcoming: () => void;
 }
 
 export function CancelBookingButton({
   bookingId,
   guestName,
-  slot,
+  slotLabel,
   onNotUpcoming,
 }: CancelBookingButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -29,6 +29,7 @@ export function CancelBookingButton({
       upcomingBookingsQueryKey,
       (list) => list && { ...list, bookings: list.bookings.filter(({ id }) => id !== bookingId) },
     );
+    void queryClient.invalidateQueries({ queryKey: upcomingBookingsQueryKey });
   };
 
   const cancellation = useMutation({
@@ -62,7 +63,7 @@ export function CancelBookingButton({
       >
         <Stack>
           <Text>
-            {guestName}, {slot}
+            {guestName}, {slotLabel}
           </Text>
           <Text size="sm" c="dimmed">
             Слот снова станет свободным. Гость не получит уведомления, напишите ему сами.

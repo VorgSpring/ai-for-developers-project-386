@@ -19,12 +19,12 @@ export function UpcomingBookingCard({
 }: UpcomingBookingCardProps) {
   const { id, startsAt, guestName, guestEmail, comment, createdAt } = booking;
   const day = formatWeekdayAndDay(getDay(startsAt, timeZone));
-  const slot = `${day}, ${formatTimeRange(startsAt, durationMinutes, timeZone)}`;
+  const slotLabel = `${day}, ${formatTimeRange(startsAt, durationMinutes, timeZone)}`;
 
   return (
     <Paper component="li" withBorder shadow="xs" radius="lg" p="md" className={classes.card}>
       <Stack gap="xs" align="flex-start">
-        <Text fw={700}>{slot}</Text>
+        <Text fw={700}>{slotLabel}</Text>
         <Text>{guestName}</Text>
         <Anchor href={`mailto:${guestEmail}`}>{guestEmail}</Anchor>
         {comment && (
@@ -38,7 +38,7 @@ export function UpcomingBookingCard({
         <CancelBookingButton
           bookingId={id}
           guestName={guestName}
-          slot={slot}
+          slotLabel={slotLabel}
           onNotUpcoming={onNotUpcoming}
         />
       </Stack>
