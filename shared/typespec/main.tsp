@@ -29,6 +29,24 @@ union HealthResponse {
   error: HealthError,
 }
 
+/** A kind of call that guests can book. */
+model EventType {
+  id: string;
+  name: string;
+  description: string;
+  durationMinutes: int32;
+}
+
+/** Every event type, the oldest first. */
+model EventTypeList {
+  eventTypes: EventType[];
+}
+
+/** Lists the event types that guests can choose from. */
+@route("/event-types")
+@get
+op listEventTypes(): EventTypeList | ApiError;
+
 enum SlotStatus {
   free,
   taken,

@@ -95,6 +95,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+  /event-types:
+    get:
+      operationId: listEventTypes
+      description: Lists the event types that guests can choose from.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventTypeList'
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /health:
     get:
       operationId: getHealth
@@ -248,6 +266,34 @@ components:
           type: string
           maxLength: 500
           pattern: ^[^\x00]*$
+    EventType:
+      type: object
+      required:
+        - id
+        - name
+        - description
+        - durationMinutes
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        durationMinutes:
+          type: integer
+          format: int32
+      description: A kind of call that guests can book.
+    EventTypeList:
+      type: object
+      required:
+        - eventTypes
+      properties:
+        eventTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventType'
+      description: Every event type, the oldest first.
     HealthError:
       type: object
       required:

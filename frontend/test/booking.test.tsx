@@ -2,7 +2,7 @@ import { focusManager, onlineManager } from '@tanstack/react-query';
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createSlotList, day, region, renderApp, slot } from './helpers.tsx';
+import { chooseEventType, createSlotList, day, region, renderApp, slot } from './helpers.tsx';
 
 const SLOT = '2026-03-28T06:00:00.000Z';
 
@@ -29,6 +29,7 @@ function createServer(respond: Respond) {
 
 async function openForm(fetchMock: typeof fetch) {
   renderApp(fetchMock, '/book');
+  await chooseEventType();
   await screen.findByRole('region', { name: 'Календарь' });
   await userEvent.click(day(/^28 марта/));
   await userEvent.click(slot(/^09:00 - 09:30/));
@@ -225,6 +226,7 @@ it('warns that the slots may be out of date when a refresh fails', async () => {
     .mockRejectedValueOnce(new TypeError('Failed to fetch'))
     .mockResolvedValueOnce(Response.json(createSlotList([SLOT])));
   renderApp(fetchMock, '/book');
+  await chooseEventType();
   await screen.findByRole('region', { name: 'Календарь' });
 
   act(() => {

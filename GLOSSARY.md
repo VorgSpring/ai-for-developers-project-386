@@ -12,6 +12,10 @@ _Avoid_: Admin, host, user
 A person who books a call with the **Owner**. A guest has no account.
 _Avoid_: Client, customer, user, visitor
 
+**Event Type** (Тип встречи):
+A kind of call offered by the **Owner**, with an id, a name, a description and a duration. A **Guest** chooses one before the calendar.
+_Avoid_: Service, meeting type, category
+
 **Slot** (Слот):
 A fixed 30-minute interval within the **Working Hours** in which a call can take place. A slot is either free or taken.
 _Avoid_: Time, interval, window

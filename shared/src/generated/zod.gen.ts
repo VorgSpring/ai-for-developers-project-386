@@ -21,6 +21,23 @@ export const zCreateBookingRequest = z.object({
     comment: z.string().max(500).regex(/^[^\x00]*$/).optional()
 });
 
+/**
+ * A kind of call that guests can book.
+ */
+export const zEventType = z.object({
+    id: z.string(),
+    name: z.string(),
+    description: z.string(),
+    durationMinutes: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+});
+
+/**
+ * Every event type, the oldest first.
+ */
+export const zEventTypeList = z.object({
+    eventTypes: z.array(zEventType)
+});
+
 export const zHealthError = z.object({
     status: z.enum(['error']),
     database: z.enum(['down'])
@@ -98,6 +115,11 @@ export const zCancelBookingPath = z.object({
  * There is no content to send for this request, but the headers may be useful.
  */
 export const zCancelBookingResponse = z.void();
+
+/**
+ * The request has succeeded.
+ */
+export const zListEventTypesResponse = zEventTypeList;
 
 /**
  * The request has succeeded.

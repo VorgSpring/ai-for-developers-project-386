@@ -9,6 +9,11 @@ Hexlet study project "Календарь звонков" (call booking). Guests 
 - npm scripts must work on Windows and Linux: no `VAR=value cmd`, `rm -rf`, etc.
 - Keep TypeScript on 6.0.x until `typescript-eslint` supports 7. Don't use `--force` or `--legacy-peer-deps`.
 
+## Commits
+
+- Use [Conventional Commits](https://www.conventionalcommits.org/): `feat(booking): reject overlapping calls`. Types: `feat`, `fix`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`. release-please builds the version and the changelog from them.
+- Every implementation commit links its ticket in the footer: `Refs #15`. Find or create the ticket before you commit. `Closes #15` belongs in the PR body.
+
 ## Commands
 
 Run everything from the root (npm workspaces, single lockfile).
@@ -20,7 +25,7 @@ Run everything from the root (npm workspaces, single lockfile).
 
 ## Architecture
 
-- `shared/` holds the API contract only, used by both apps. The source is `shared/typespec/main.tsp`; `shared/openapi/` and `shared/src/generated/` (types and `z*` Zod schemas) are generated from it. To change the contract, edit the TypeSpec, run `npm run contract:generate` and commit the generated files too: CI fails if they are out of date. Never edit generated files or write contract schemas by hand.
+- `shared/` holds the API contract only, used by both apps. The source is `shared/typespec/main.tsp`; `shared/openapi/` and `shared/src/generated/` (types, `z*` Zod schemas and the client SDK) are generated from it. The frontend imports the SDK from `@app/shared/sdk`; the backend must not. To change the contract, edit the TypeSpec, run `npm run contract:generate` and commit the generated files too: CI fails if they are out of date. Never edit generated files or write contract schemas by hand.
 - `shared` is consumed from `shared/dist`, so after editing it run `npm run build:shared` before workspace-level tests or typechecks. Root `dev`, `test`, `typecheck` and `build` already do this.
 - `backend/src/server.ts` is the entrypoint; `backend/src/app.ts` (`createApp`) takes the database, the clock and the owner's password as arguments so tests need no open port and do not depend on the current date.
 - Owner routes must go through `requireOwner`, returned by the `createOwnerAuth` call in `backend/src/app.ts`, which answers `401` without a valid session.

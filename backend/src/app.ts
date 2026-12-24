@@ -2,6 +2,7 @@ import {
   zCancelBookingPath,
   zCreateBookingRequest,
   type ApiError,
+  type EventTypeList,
   type HealthResponse,
   type SlotList,
   type UpcomingBookingList,
@@ -16,6 +17,7 @@ import {
 } from './bookings.ts';
 import type { Database } from './db/client.ts';
 import { errorHandler } from './errors.ts';
+import { getEventTypes } from './eventTypes.ts';
 import { createOwnerAuth } from './ownerAuth.ts';
 import { getBookingWindowSlots, isBookingWindowSlot, SCHEDULE } from './slots.ts';
 
@@ -43,6 +45,11 @@ export function createApp({ db, now, ownerPassword, staticDir }: AppOptions): Ex
       body = { status: 'error', database: 'down' };
     }
     res.status(body.status === 'ok' ? 200 : 503).json(body);
+  });
+
+  api.get('/event-types', async (_req, res) => {
+    const body: EventTypeList = { eventTypes: await getEventTypes(db) };
+    res.json(body);
   });
 
   api.get('/slots', async (_req, res) => {

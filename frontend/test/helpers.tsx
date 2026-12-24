@@ -1,7 +1,8 @@
-import type { SlotList } from '@app/shared';
+import type { EventType, SlotList } from '@app/shared';
 import { MantineProvider } from '@mantine/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { expect, vi } from 'vitest';
 import { App } from '../src/App.tsx';
@@ -22,8 +23,25 @@ export function createSlotList(taken: string[] = []): SlotList {
   return { ownerTimeZone: 'Europe/Moscow', slotDurationMinutes: 30, slots };
 }
 
-export function renderApp(fetchMock: typeof fetch, path = '/') {
-  vi.stubGlobal('fetch', fetchMock);
+export const callType: EventType = {
+  id: 'call',
+  name: 'Звонок',
+  description: 'Разговор с владельцем календаря.',
+  durationMinutes: 30,
+};
+
+const respondWithCallType = async () => Response.json({ eventTypes: [callType] });
+
+export function renderApp(
+  fetchMock: typeof fetch,
+  path = '/',
+  respondWithEventTypes: () => Promise<Response> = respondWithCallType,
+) {
+  const fetchFromServer: typeof fetch = (input, init) =>
+    input instanceof Request && new URL(input.url).pathname === '/api/event-types'
+      ? respondWithEventTypes()
+      : fetchMock(input, init);
+  vi.stubGlobal('fetch', fetchFromServer);
   render(
     <MantineProvider env="test">
       <QueryClientProvider client={new QueryClient()}>
@@ -35,11 +53,16 @@ export function renderApp(fetchMock: typeof fetch, path = '/') {
   );
 }
 
+export async function chooseEventType(name = /^Звонок/) {
+  await userEvent.click(await screen.findByRole('button', { name }));
+}
+
 export async function renderBooking(slotList = createSlotList()) {
   renderApp(async (input) => {
     expect(input).toBe('/api/slots');
     return Response.json(slotList);
   }, '/book');
+  await chooseEventType();
   await screen.findByRole('region', { name: 'Календарь' });
 }
 
