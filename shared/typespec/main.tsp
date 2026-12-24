@@ -29,9 +29,13 @@ union HealthResponse {
   error: HealthError,
 }
 
+@maxLength(50)
+@pattern("^[a-z0-9]+(-[a-z0-9]+)*$", "Must consist of lowercase Latin letters, digits and hyphens")
+scalar EventTypeId extends string;
+
 /** A kind of call that guests can book. */
 model EventType {
-  id: string;
+  id: EventTypeId;
   name: string;
   description: string;
   durationMinutes: int32;
@@ -69,9 +73,7 @@ union EventTypeDuration {
 
 // The patterns also reject the NUL character, which PostgreSQL cannot store in text.
 model CreateEventTypeRequest {
-  @maxLength(50)
-  @pattern("^[a-z0-9]+(-[a-z0-9]+)*$", "Must consist of lowercase Latin letters, digits and hyphens")
-  id: string;
+  id: EventTypeId;
 
   @minLength(1)
   @maxLength(100)
@@ -122,22 +124,36 @@ model Slot {
   status: SlotStatus;
 }
 
-/** Every slot of the booking window in chronological order. */
+/** Every slot of the booking window for one event type, in chronological order. */
 model SlotList {
   /** IANA name of the time zone in which dates and times are shown to everyone. */
   ownerTimeZone: string;
 
+  /** The duration of the event type. */
   slotDurationMinutes: int32;
+
   slots: Slot[];
 }
 
-/** Lists free and taken slots of the booking window, without any guest data. */
+/**
+ * Lists free and taken slots of the event type, without any guest data.
+ * A slot is taken when it overlaps a booking of any event type.
+ */
 @route("/slots")
 @get
-op listSlots(): SlotList | ApiError;
+op listSlots(@query eventTypeId: EventTypeId):
+  | SlotList
+  | {
+      /** There is no event type with this id. */
+      @statusCode _: 404;
+
+      @body body: ApiError;
+    }
+  | ApiError;
 
 // The patterns also reject the NUL character, which PostgreSQL cannot store in text.
 model CreateBookingRequest {
+  eventTypeId: EventTypeId;
   startsAt: utcDateTime;
 
   @minLength(1)
@@ -158,7 +174,7 @@ model BookingConfirmation {
   startsAt: utcDateTime;
 }
 
-/** Books a slot. Fails with 400 when `startsAt` is not a slot of the booking window. */
+/** Books a slot. Fails with 400 when `startsAt` is not a slot of the event type. */
 @route("/bookings")
 @post
 op createBooking(@body body: CreateBookingRequest):
@@ -171,7 +187,7 @@ op createBooking(@body body: CreateBookingRequest):
       @body body: ApiError;
     }
   | {
-      /** The slot is already taken. */
+      /** The time overlaps another booking of any event type. */
       @statusCode _: 409;
 
       @body body: ApiError;
@@ -180,19 +196,20 @@ op createBooking(@body body: CreateBookingRequest):
 
 model UpcomingBooking {
   id: string;
+  eventTypeName: string;
   startsAt: utcDateTime;
+  durationMinutes: int32;
   guestName: string;
   guestEmail: string;
   comment?: string;
   createdAt: utcDateTime;
 }
 
-/** Bookings that are not cancelled and whose slot has not started yet, the nearest first. */
+/** Bookings of every event type that are not cancelled and whose slot has not started yet, the nearest first. */
 model UpcomingBookingList {
   /** IANA name of the time zone in which dates and times are shown. */
   ownerTimeZone: string;
 
-  slotDurationMinutes: int32;
   bookings: UpcomingBooking[];
 }
 

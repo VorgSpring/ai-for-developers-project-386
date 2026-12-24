@@ -6,18 +6,25 @@ import classes from './UpcomingBookingCard.module.css';
 
 interface UpcomingBookingCardProps {
   booking: UpcomingBooking;
-  durationMinutes: number;
   timeZone: string;
   onNotUpcoming: () => void;
 }
 
 export function UpcomingBookingCard({
   booking,
-  durationMinutes,
   timeZone,
   onNotUpcoming,
 }: UpcomingBookingCardProps) {
-  const { id, startsAt, guestName, guestEmail, comment, createdAt } = booking;
+  const {
+    id,
+    eventTypeName,
+    startsAt,
+    durationMinutes,
+    guestName,
+    guestEmail,
+    comment,
+    createdAt,
+  } = booking;
   const day = formatWeekdayAndDay(getDay(startsAt, timeZone));
   const slotLabel = `${day}, ${formatTimeRange(startsAt, durationMinutes, timeZone)}`;
 
@@ -25,6 +32,9 @@ export function UpcomingBookingCard({
     <Paper component="li" withBorder shadow="xs" radius="lg" p="md" className={classes.card}>
       <Stack gap="xs" align="flex-start">
         <Text fw={700}>{slotLabel}</Text>
+        <Text>
+          {eventTypeName}, {durationMinutes} мин
+        </Text>
         <Text>{guestName}</Text>
         <Anchor href={`mailto:${guestEmail}`}>{guestEmail}</Anchor>
         {comment && (

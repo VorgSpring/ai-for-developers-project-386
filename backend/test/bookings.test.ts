@@ -1,9 +1,10 @@
 import { zBookingConfirmation, zSlotList, zUpcomingBookingList } from '@app/shared';
+import { eq } from 'drizzle-orm';
 import request from 'supertest';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { createDatabase } from '../src/db/client.ts';
-import { bookings } from '../src/db/schema.ts';
+import { bookings, eventTypes } from '../src/db/schema.ts';
 import { getTestDatabaseUrl } from './database-url.ts';
 
 const { db, pool } = createDatabase(getTestDatabaseUrl());
@@ -12,7 +13,10 @@ let currentTime = START;
 const app = createApp({ db, now: () => new Date(currentTime), ownerPassword: 'secret' });
 const owner = request.agent(app);
 
+const HOUR_TYPE = 'consultation';
+
 const validBooking = {
+  eventTypeId: 'call',
   startsAt: '2026-03-28T06:00:00.000Z',
   guestName: 'Анна Петрова',
   guestEmail: 'anna@example.com',
@@ -24,8 +28,8 @@ const book = (changes: object = {}) =>
     .post('/api/bookings')
     .send({ ...validBooking, ...changes });
 
-async function getTakenSlots() {
-  const response = await request(app).get('/api/slots');
+async function getTakenSlots(eventTypeId = validBooking.eventTypeId) {
+  const response = await request(app).get('/api/slots').query({ eventTypeId });
   return zSlotList
     .parse(response.body)
     .slots.filter(({ status }) => status === 'taken')
@@ -40,6 +44,16 @@ async function getUpcomingBookings() {
 
 const getUpcomingStarts = async () => (await getUpcomingBookings()).map(({ startsAt }) => startsAt);
 
+beforeAll(() =>
+  db.insert(eventTypes).values({
+    id: HOUR_TYPE,
+    name: 'Консультация',
+    description: 'Подробный разбор вопроса.',
+    durationMinutes: 60,
+    createdAt: new Date(START),
+  }),
+);
+
 beforeEach(async () => {
   currentTime = START;
   await db.delete(bookings);
@@ -48,6 +62,7 @@ beforeEach(async () => {
 
 afterAll(async () => {
   await db.delete(bookings);
+  await db.delete(eventTypes).where(eq(eventTypes.id, HOUR_TYPE));
   await pool.end();
 });
 
@@ -75,6 +90,9 @@ describe('POST /api/bookings', () => {
   });
 
   it.each([
+    ['no event type', { eventTypeId: undefined }],
+    ['an unknown event type', { eventTypeId: 'unknown' }],
+    ['an event type with a NUL character', { eventTypeId: 'call\u0000' }],
     ['no name', { guestName: undefined }],
     ['an empty name', { guestName: '' }],
     ['a blank name', { guestName: '   ' }],
@@ -89,6 +107,10 @@ describe('POST /api/bookings', () => {
     ['a slot of today', { startsAt: '2026-03-27T13:00:00Z' }],
     ['a slot of the fifteenth day', { startsAt: '2026-04-11T06:00:00Z' }],
     ['a start between slots', { startsAt: '2026-03-28T06:15:00Z' }],
+    [
+      'a start between the slots of a longer event type',
+      { eventTypeId: HOUR_TYPE, startsAt: '2026-03-28T06:30:00Z' },
+    ],
     ['a start before the working hours', { startsAt: '2026-03-28T05:30:00Z' }],
     ['a start at the end of the working hours', { startsAt: '2026-03-28T15:00:00Z' }],
   ])('rejects %s', async (_case, changes) => {
@@ -108,7 +130,7 @@ describe('POST /api/bookings', () => {
 
     expect(responses.map(({ status }) => status).sort()).toEqual([201, 409]);
     expect(responses.find(({ status }) => status === 409)?.body).toEqual({
-      error: 'Slot is taken',
+      error: 'Time overlaps another booking',
     });
     expect(await getTakenSlots()).toEqual([validBooking.startsAt]);
   });
@@ -116,12 +138,77 @@ describe('POST /api/bookings', () => {
   it('keeps guest data out of the slot list', async () => {
     await book();
 
-    const { text } = await request(app).get('/api/slots');
+    const { text } = await request(app).get('/api/slots?eventTypeId=call');
 
     expect(text).toContain('"taken"');
     for (const value of ['Анна', 'anna@example.com', 'Обсудить']) {
       expect(text).not.toContain(value);
     }
+  });
+});
+
+describe('bookings of different event types', () => {
+  // 10:00, 10:30 and 11:00 in Moscow.
+  const TEN = '2026-03-28T07:00:00.000Z';
+  const HALF_PAST_TEN = '2026-03-28T07:30:00.000Z';
+  const ELEVEN = '2026-03-28T08:00:00.000Z';
+
+  it('rejects 10:30-11:00 after a booking of 10:00-11:00 and accepts 11:00', async () => {
+    expect((await book({ eventTypeId: HOUR_TYPE, startsAt: TEN })).status).toBe(201);
+
+    const overlapping = await book({ startsAt: HALF_PAST_TEN });
+    expect(overlapping.status).toBe(409);
+    expect(overlapping.body).toEqual({ error: 'Time overlaps another booking' });
+
+    expect((await book({ startsAt: ELEVEN })).status).toBe(201);
+    expect(await getUpcomingStarts()).toEqual([TEN, ELEVEN]);
+  });
+
+  it('rejects a longer booking that covers an existing one', async () => {
+    await book({ startsAt: HALF_PAST_TEN });
+
+    expect((await book({ eventTypeId: HOUR_TYPE, startsAt: TEN })).status).toBe(409);
+    expect((await book({ eventTypeId: HOUR_TYPE, startsAt: ELEVEN })).status).toBe(201);
+  });
+
+  it('shows every overlapping slot as taken', async () => {
+    await book({ eventTypeId: HOUR_TYPE, startsAt: TEN });
+    expect(await getTakenSlots()).toEqual([TEN, HALF_PAST_TEN]);
+
+    await db.delete(bookings);
+    await book({ startsAt: HALF_PAST_TEN });
+    expect(await getTakenSlots(HOUR_TYPE)).toEqual([TEN]);
+  });
+
+  it('frees the time for every event type after a cancellation', async () => {
+    const { body } = await book({ eventTypeId: HOUR_TYPE, startsAt: TEN });
+    await owner.post(`/api/bookings/${body.id}/cancel`);
+
+    expect((await book({ startsAt: HALF_PAST_TEN })).status).toBe(201);
+  });
+
+  it('accepts exactly one of two simultaneous overlapping bookings', async () => {
+    // Repeated, because a race does not show up every time.
+    for (let round = 0; round < 10; round += 1) {
+      await db.delete(bookings);
+      const responses = await Promise.all([
+        book({ eventTypeId: HOUR_TYPE, startsAt: TEN }),
+        book({ startsAt: HALF_PAST_TEN }),
+      ]);
+
+      expect(responses.map(({ status }) => status).sort()).toEqual([201, 409]);
+      expect(await getUpcomingStarts()).toHaveLength(1);
+    }
+  });
+
+  it('shows the owner the bookings of every event type in one list', async () => {
+    await book({ startsAt: ELEVEN });
+    await book({ eventTypeId: HOUR_TYPE, startsAt: TEN });
+
+    expect(await getUpcomingBookings()).toMatchObject([
+      { startsAt: TEN, eventTypeName: 'Консультация', durationMinutes: 60 },
+      { startsAt: ELEVEN, eventTypeName: 'Звонок', durationMinutes: 30 },
+    ]);
   });
 });
 
@@ -137,14 +224,25 @@ describe('GET /api/bookings', () => {
 
   it('shows the guest details, the slot and the creation time to the owner', async () => {
     const { body } = await book();
+    const { startsAt, guestName, guestEmail, comment } = validBooking;
 
     const response = await owner.get('/api/bookings');
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({
       ownerTimeZone: 'Europe/Moscow',
-      slotDurationMinutes: 30,
-      bookings: [{ ...validBooking, id: body.id, createdAt: START }],
+      bookings: [
+        {
+          startsAt,
+          guestName,
+          guestEmail,
+          comment,
+          id: body.id,
+          eventTypeName: 'Звонок',
+          durationMinutes: 30,
+          createdAt: START,
+        },
+      ],
     });
   });
 

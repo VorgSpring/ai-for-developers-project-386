@@ -43,7 +43,7 @@ export function HomePage() {
             </Title>
             <List size="sm" c="dimmed" spacing="sm">
               <List.Item>Календарь с числом свободных слотов на каждый день.</List.Item>
-              <List.Item>Слоты фиксированной длительности в рабочие часы владельца.</List.Item>
+              <List.Item>Встречи разных типов и длительности в рабочие часы владельца.</List.Item>
               <List.Item>Запись без регистрации.</List.Item>
             </List>
           </Paper>

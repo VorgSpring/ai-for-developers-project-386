@@ -13,7 +13,7 @@ import { SlotCalendar } from './SlotCalendar.tsx';
 import { SlotStatusList } from './SlotStatusList.tsx';
 
 const UNAVAILABLE_TITLES = {
-  taken: 'Этот слот только что заняли',
+  taken: 'Это время пересекается с другой встречей',
   outsideWindow: 'Этот слот больше недоступен',
 };
 
@@ -28,7 +28,12 @@ function groupByDay({ slots, ownerTimeZone }: SlotList): Map<string, Slot[]> {
   return days;
 }
 
-export function BookingSteps({ slotList }: { slotList: SlotList }) {
+interface BookingStepsProps {
+  eventTypeId: string;
+  slotList: SlotList;
+}
+
+export function BookingSteps({ eventTypeId, slotList }: BookingStepsProps) {
   const [step, setStep] = useState<'slot' | 'details' | 'confirmed'>('slot');
   const [day, setDay] = useState<string | null>(null);
   const [startsAt, setStartsAt] = useState<string | null>(null);
@@ -79,7 +84,7 @@ export function BookingSteps({ slotList }: { slotList: SlotList }) {
                 booking.reset();
                 setStep('slot');
               }}
-              onSubmit={(details) => booking.mutate({ startsAt, ...details })}
+              onSubmit={(details) => booking.mutate({ eventTypeId, startsAt, ...details })}
             />
           ) : (
             <BookingConfirmed

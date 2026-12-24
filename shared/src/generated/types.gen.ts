@@ -17,6 +17,7 @@ export type BookingConfirmation = {
 };
 
 export type CreateBookingRequest = {
+    eventTypeId: EventTypeId;
     startsAt: string;
     guestName: string;
     guestEmail: string;
@@ -24,7 +25,7 @@ export type CreateBookingRequest = {
 };
 
 export type CreateEventTypeRequest = {
-    id: string;
+    id: EventTypeId;
     name: string;
     description: string;
     durationMinutes: EventTypeDuration;
@@ -34,7 +35,7 @@ export type CreateEventTypeRequest = {
  * A kind of call that guests can book.
  */
 export type EventType = {
-    id: string;
+    id: EventTypeId;
     name: string;
     description: string;
     durationMinutes: number;
@@ -44,6 +45,8 @@ export type EventType = {
  * Whole quarters of an hour, from 15 minutes to 4 hours.
  */
 export type EventTypeDuration = 15 | 30 | 45 | 60 | 75 | 90 | 105 | 120 | 135 | 150 | 165 | 180 | 195 | 210 | 225 | 240;
+
+export type EventTypeId = string;
 
 /**
  * Every event type, the oldest first.
@@ -85,13 +88,16 @@ export type Slot = {
 };
 
 /**
- * Every slot of the booking window in chronological order.
+ * Every slot of the booking window for one event type, in chronological order.
  */
 export type SlotList = {
     /**
      * IANA name of the time zone in which dates and times are shown to everyone.
      */
     ownerTimeZone: string;
+    /**
+     * The duration of the event type.
+     */
     slotDurationMinutes: number;
     slots: Array<Slot>;
 };
@@ -100,7 +106,9 @@ export type SlotStatus = 'free' | 'taken';
 
 export type UpcomingBooking = {
     id: string;
+    eventTypeName: string;
     startsAt: string;
+    durationMinutes: number;
     guestName: string;
     guestEmail: string;
     comment?: string;
@@ -108,14 +116,13 @@ export type UpcomingBooking = {
 };
 
 /**
- * Bookings that are not cancelled and whose slot has not started yet, the nearest first.
+ * Bookings of every event type that are not cancelled and whose slot has not started yet, the nearest first.
  */
 export type UpcomingBookingList = {
     /**
      * IANA name of the time zone in which dates and times are shown.
      */
     ownerTimeZone: string;
-    slotDurationMinutes: number;
     bookings: Array<UpcomingBooking>;
 };
 
@@ -397,11 +404,17 @@ export type SignInResponse = SignInResponses[keyof SignInResponses];
 export type ListSlotsData = {
     body?: never;
     path?: never;
-    query?: never;
+    query: {
+        eventTypeId: EventTypeId;
+    };
     url: '/slots';
 };
 
 export type ListSlotsErrors = {
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: ApiError;
     /**
      * An unexpected error response.
      */

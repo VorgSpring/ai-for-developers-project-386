@@ -7,7 +7,7 @@ paths:
   /bookings:
     post:
       operationId: createBooking
-      description: Books a slot. Fails with 400 when `startsAt` is not a slot of the booking window.
+      description: Books a slot. Fails with 400 when `startsAt` is not a slot of the event type.
       parameters: []
       responses:
         '201':
@@ -249,8 +249,16 @@ paths:
   /slots:
     get:
       operationId: listSlots
-      description: Lists free and taken slots of the booking window, without any guest data.
-      parameters: []
+      description: |-
+        Lists free and taken slots of the event type, without any guest data.
+        A slot is taken when it overlaps a booking of any event type.
+      parameters:
+        - name: eventTypeId
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/EventTypeId'
+          explode: false
       responses:
         '200':
           description: The request has succeeded.
@@ -258,6 +266,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SlotList'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         default:
           description: An unexpected error response.
           content:
@@ -288,10 +302,13 @@ components:
     CreateBookingRequest:
       type: object
       required:
+        - eventTypeId
         - startsAt
         - guestName
         - guestEmail
       properties:
+        eventTypeId:
+          $ref: '#/components/schemas/EventTypeId'
         startsAt:
           type: string
           format: date-time
@@ -316,9 +333,7 @@ components:
         - durationMinutes
       properties:
         id:
-          type: string
-          maxLength: 50
-          pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+          $ref: '#/components/schemas/EventTypeId'
         name:
           type: string
           minLength: 1
@@ -340,7 +355,7 @@ components:
         - durationMinutes
       properties:
         id:
-          type: string
+          $ref: '#/components/schemas/EventTypeId'
         name:
           type: string
         description:
@@ -369,6 +384,10 @@ components:
         - 225
         - 240
       description: Whole quarters of an hour, from 15 minutes to 4 hours.
+    EventTypeId:
+      type: string
+      maxLength: 50
+      pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
     EventTypeList:
       type: object
       required:
@@ -457,11 +476,12 @@ components:
         slotDurationMinutes:
           type: integer
           format: int32
+          description: The duration of the event type.
         slots:
           type: array
           items:
             $ref: '#/components/schemas/Slot'
-      description: Every slot of the booking window in chronological order.
+      description: Every slot of the booking window for one event type, in chronological order.
     SlotStatus:
       type: string
       enum:
@@ -471,16 +491,23 @@ components:
       type: object
       required:
         - id
+        - eventTypeName
         - startsAt
+        - durationMinutes
         - guestName
         - guestEmail
         - createdAt
       properties:
         id:
           type: string
+        eventTypeName:
+          type: string
         startsAt:
           type: string
           format: date-time
+        durationMinutes:
+          type: integer
+          format: int32
         guestName:
           type: string
         guestEmail:
@@ -494,20 +521,16 @@ components:
       type: object
       required:
         - ownerTimeZone
-        - slotDurationMinutes
         - bookings
       properties:
         ownerTimeZone:
           type: string
           description: IANA name of the time zone in which dates and times are shown.
-        slotDurationMinutes:
-          type: integer
-          format: int32
         bookings:
           type: array
           items:
             $ref: '#/components/schemas/UpcomingBooking'
-      description: Bookings that are not cancelled and whose slot has not started yet, the nearest first.
+      description: Bookings of every event type that are not cancelled and whose slot has not started yet, the nearest first.
 servers:
   - url: /api
     description: Same origin as the frontend

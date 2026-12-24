@@ -1,5 +1,5 @@
 import type { CreateEventTypeRequest, EventType } from '@app/shared';
-import { asc } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import type { Database } from './db/client.ts';
 import { eventTypes } from './db/schema.ts';
 
@@ -16,6 +16,14 @@ export async function getEventTypes(db: Database): Promise<EventType[]> {
     .select(eventTypeFields)
     .from(eventTypes)
     .orderBy(asc(eventTypes.createdAt), asc(eventTypes.id));
+}
+
+export async function getEventType(db: Database, id: string): Promise<EventType | undefined> {
+  const [eventType] = await db
+    .select(eventTypeFields)
+    .from(eventTypes)
+    .where(eq(eventTypes.id, id));
+  return eventType;
 }
 
 /** Returns `undefined` when the id is already used. */
