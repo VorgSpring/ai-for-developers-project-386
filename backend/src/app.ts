@@ -1,15 +1,17 @@
-import type { ApiError, HealthResponse } from '@app/shared';
+import type { ApiError, HealthResponse, SlotList } from '@app/shared';
 import { sql } from 'drizzle-orm';
 import express, { type Express } from 'express';
 import type { Database } from './db/client.ts';
 import { errorHandler } from './errors.ts';
+import { getBookingWindowSlots, SCHEDULE } from './slots.ts';
 
 interface AppOptions {
   db: Database;
+  now: () => Date;
   staticDir?: string;
 }
 
-export function createApp({ db, staticDir }: AppOptions): Express {
+export function createApp({ db, now, staticDir }: AppOptions): Express {
   const app = express();
   app.disable('x-powered-by');
 
@@ -25,6 +27,18 @@ export function createApp({ db, staticDir }: AppOptions): Express {
       body = { status: 'error', database: 'down' };
     }
     res.status(body.status === 'ok' ? 200 : 503).json(body);
+  });
+
+  api.get('/slots', (_req, res) => {
+    const body: SlotList = {
+      ownerTimeZone: SCHEDULE.ownerTimeZone,
+      slotDurationMinutes: SCHEDULE.slotDurationMinutes,
+      slots: getBookingWindowSlots(now()).map((startsAt) => ({
+        startsAt: startsAt.toISOString(),
+        status: 'free',
+      })),
+    };
+    res.json(body);
   });
 
   api.use((_req, res) => {

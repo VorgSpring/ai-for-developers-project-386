@@ -27,6 +27,25 @@ export type HealthResponse = ({
     status: 'error';
 } & HealthError);
 
+export type Slot = {
+    startsAt: string;
+    status: SlotStatus;
+};
+
+/**
+ * Every slot of the booking window in chronological order.
+ */
+export type SlotList = {
+    /**
+     * IANA name of the time zone in which dates and times are shown to everyone.
+     */
+    ownerTimeZone: string;
+    slotDurationMinutes: number;
+    slots: Array<Slot>;
+};
+
+export type SlotStatus = 'free' | 'taken';
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -55,3 +74,28 @@ export type GetHealthResponses = {
 };
 
 export type GetHealthResponse = GetHealthResponses[keyof GetHealthResponses];
+
+export type ListSlotsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/slots';
+};
+
+export type ListSlotsErrors = {
+    /**
+     * An unexpected error response.
+     */
+    default: ApiError;
+};
+
+export type ListSlotsError = ListSlotsErrors[keyof ListSlotsErrors];
+
+export type ListSlotsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: SlotList;
+};
+
+export type ListSlotsResponse = ListSlotsResponses[keyof ListSlotsResponses];

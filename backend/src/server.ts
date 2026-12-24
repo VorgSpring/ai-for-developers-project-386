@@ -18,13 +18,16 @@ async function start() {
     ? fileURLToPath(new URL('../../frontend/dist', import.meta.url))
     : undefined;
 
-  const server = createApp({ db, staticDir }).listen(config.PORT, (error) => {
-    if (error) {
-      console.error('Failed to start:', error.message);
-      process.exit(1);
-    }
-    console.log(`Server is listening on port ${config.PORT}`);
-  });
+  const server = createApp({ db, now: () => new Date(), staticDir }).listen(
+    config.PORT,
+    (error) => {
+      if (error) {
+        console.error('Failed to start:', error.message);
+        process.exit(1);
+      }
+      console.log(`Server is listening on port ${config.PORT}`);
+    },
+  );
 
   let stopping = false;
   const shutdown = () => {
