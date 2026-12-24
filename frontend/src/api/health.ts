@@ -1,4 +1,4 @@
-import { healthResponseSchema, type HealthResponse } from '@app/shared';
+import { zHealthResponse, type HealthResponse } from '@app/shared';
 
 export async function fetchHealth(): Promise<HealthResponse> {
   const response = await fetch('/api/health');
@@ -6,5 +6,5 @@ export async function fetchHealth(): Promise<HealthResponse> {
   if (!response.ok && response.status !== 503) {
     throw new Error(`Unexpected response status: ${response.status}`);
   }
-  return healthResponseSchema.parse(await response.json());
+  return zHealthResponse.parse(await response.json());
 }
