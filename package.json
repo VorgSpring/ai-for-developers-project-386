@@ -25,7 +25,8 @@
     "format:check": "prettier --check .",
     "typecheck": "npm run build:shared && npm run typecheck --workspaces && tsc -p e2e",
     "test": "npm run build:shared && npm run test --workspaces --if-present",
-    "test:e2e": "node e2e/run.ts"
+    "test:e2e": "node e2e/run.ts",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm run db:up && npm test && npm run test:e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
