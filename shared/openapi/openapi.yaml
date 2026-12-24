@@ -4,6 +4,42 @@ info:
   version: 0.0.0
 tags: []
 paths:
+  /bookings:
+    post:
+      operationId: createBooking
+      description: Books a slot. Fails with 400 when `startsAt` is not a slot of the booking window.
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingConfirmation'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBookingRequest'
   /health:
     get:
       operationId: getHealth
@@ -56,6 +92,38 @@ components:
         error:
           type: string
       description: The format of every API error. It never contains internal details.
+    BookingConfirmation:
+      type: object
+      required:
+        - id
+        - startsAt
+      properties:
+        id:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+    CreateBookingRequest:
+      type: object
+      required:
+        - startsAt
+        - guestName
+        - guestEmail
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+        guestName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: \S
+        guestEmail:
+          type: string
+          format: email
+        comment:
+          type: string
+          maxLength: 500
     HealthError:
       type: object
       required:

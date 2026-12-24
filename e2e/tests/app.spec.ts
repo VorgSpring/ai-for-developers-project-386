@@ -23,6 +23,27 @@ test('guest selects a free slot starting from the home page', async ({ page }) =
   await expect(next).toBeEnabled();
 });
 
+test('guest books a slot, and the slot becomes taken', async ({ page }) => {
+  await page.goto('/book');
+
+  const calendar = page.getByRole('region', { name: 'Календарь' });
+  // The previous test uses the first day, so book on another one.
+  const day = calendar.getByRole('button', { name: /свободно слотов/, disabled: false }).nth(1);
+  await day.click();
+  await page.getByRole('button', { name: '10:00 - 10:30 Свободно' }).click();
+  await page.getByRole('button', { name: 'Продолжить' }).click();
+  await page.getByRole('textbox', { name: 'Имя' }).fill('Анна');
+  await page.getByRole('textbox', { name: 'Email' }).fill('anna@example.com');
+  await page.getByRole('button', { name: 'Подтвердить запись' }).click();
+  await expect(page.getByText('Бронь подтверждена. До встречи!')).toBeVisible();
+
+  await page.reload();
+  await day.click();
+
+  await expect(page.getByRole('button', { name: '10:00 - 10:30 Занято' })).toBeDisabled();
+  await expect(day).toContainText('17 св.');
+});
+
 test('booking columns are stacked on a narrow screen', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/book');

@@ -1,5 +1,7 @@
 import { zSlotList, type SlotList } from '@app/shared';
 
+export const slotsQueryKey = ['slots'];
+
 export async function fetchSlots(): Promise<SlotList> {
   const response = await fetch('/api/slots');
   if (!response.ok) {

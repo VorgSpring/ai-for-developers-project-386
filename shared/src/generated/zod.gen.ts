@@ -9,6 +9,18 @@ export const zApiError = z.object({
     error: z.string()
 });
 
+export const zBookingConfirmation = z.object({
+    id: z.string(),
+    startsAt: z.iso.datetime()
+});
+
+export const zCreateBookingRequest = z.object({
+    startsAt: z.iso.datetime(),
+    guestName: z.string().min(1).max(100).regex(/\S/),
+    guestEmail: z.email(),
+    comment: z.string().max(500).optional()
+});
+
 export const zHealthError = z.object({
     status: z.enum(['error']),
     database: z.enum(['down'])
@@ -39,6 +51,13 @@ export const zSlotList = z.object({
     slotDurationMinutes: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
     slots: z.array(zSlot)
 });
+
+export const zCreateBookingBody = zCreateBookingRequest;
+
+/**
+ * The request has succeeded and a new resource has been created as a result.
+ */
+export const zCreateBookingResponse = zBookingConfirmation;
 
 /**
  * The request has succeeded.
