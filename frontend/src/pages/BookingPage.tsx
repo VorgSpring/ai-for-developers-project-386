@@ -31,7 +31,7 @@ function SlotPicker({ slotList }: { slotList: SlotList }) {
     (slot) => slot.startsAt === startsAt && slot.status === 'free',
   );
 
-  const format = {
+  const slotFormat = {
     durationMinutes: slotList.slotDurationMinutes,
     timeZone: slotList.ownerTimeZone,
   };
@@ -43,7 +43,7 @@ function SlotPicker({ slotList }: { slotList: SlotList }) {
           day={selectedDay}
           slots={daySlots}
           selected={selectedSlot}
-          {...format}
+          {...slotFormat}
         />
       </Grid.Col>
       <Grid.Col span={{ base: 12, md: 5 }}>
@@ -61,7 +61,7 @@ function SlotPicker({ slotList }: { slotList: SlotList }) {
           slots={daySlots}
           selected={selectedSlot}
           onSelect={(slot) => setStartsAt(slot.startsAt)}
-          {...format}
+          {...slotFormat}
         />
       </Grid.Col>
     </Grid>

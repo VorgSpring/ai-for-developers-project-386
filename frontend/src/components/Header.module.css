@@ -1,5 +1,5 @@
 .header {
-  height: 60px;
+  height: var(--header-height);
   background-color: var(--mantine-color-body);
   border-bottom: 1px solid var(--mantine-color-default-border);
 }
