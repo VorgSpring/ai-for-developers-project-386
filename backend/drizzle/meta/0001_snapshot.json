@@ -1,5 +1,5 @@
 {
-  "id": "e7b4c768-becd-4e6b-b033-6f62e84ec2e1",
+  "id": "bf99a375-1a7d-4a3e-b47c-663705b6fd65",
   "prevId": "787feaf0-c698-43b7-be9f-e248153d87f0",
   "version": "7",
   "dialect": "postgresql",
@@ -53,8 +53,8 @@
         }
       },
       "indexes": {
-        "bookings_active_starts_at_unique": {
-          "name": "bookings_active_starts_at_unique",
+        "bookings_not_cancelled_starts_at_unique": {
+          "name": "bookings_not_cancelled_starts_at_unique",
           "columns": [
             {
               "expression": "starts_at",

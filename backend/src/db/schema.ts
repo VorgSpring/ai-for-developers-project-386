@@ -14,7 +14,7 @@ export const bookings = pgTable(
   },
   (table) => [
     // Prevents double booking, while a cancelled slot can be booked again.
-    uniqueIndex('bookings_active_starts_at_unique')
+    uniqueIndex('bookings_not_cancelled_starts_at_unique')
       .on(table.startsAt)
       .where(sql`${table.cancelledAt} is null`),
   ],

@@ -8,4 +8,4 @@ CREATE TABLE "bookings" (
 	"cancelled_at" timestamp with time zone
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX "bookings_active_starts_at_unique" ON "bookings" USING btree ("starts_at") WHERE "bookings"."cancelled_at" is null;
+CREATE UNIQUE INDEX "bookings_not_cancelled_starts_at_unique" ON "bookings" USING btree ("starts_at") WHERE "bookings"."cancelled_at" is null;

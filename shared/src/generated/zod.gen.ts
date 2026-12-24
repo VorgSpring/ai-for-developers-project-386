@@ -16,9 +16,9 @@ export const zBookingConfirmation = z.object({
 
 export const zCreateBookingRequest = z.object({
     startsAt: z.iso.datetime(),
-    guestName: z.string().min(1).max(100).regex(/\S/),
+    guestName: z.string().min(1).max(100).regex(/^[^\x00]*[^\s\x00][^\x00]*$/),
     guestEmail: z.email(),
-    comment: z.string().max(500).optional()
+    comment: z.string().max(500).regex(/^[^\x00]*$/).optional()
 });
 
 export const zHealthError = z.object({

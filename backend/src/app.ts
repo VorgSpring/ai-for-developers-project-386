@@ -6,10 +6,10 @@ import {
 } from '@app/shared';
 import { sql } from 'drizzle-orm';
 import express, { type Express } from 'express';
-import { createBooking, getTakenSlots } from './bookings.ts';
+import { createBooking, getTakenStartTimes } from './bookings.ts';
 import type { Database } from './db/client.ts';
 import { errorHandler } from './errors.ts';
-import { getBookingWindowSlots, isBookableSlot, SCHEDULE } from './slots.ts';
+import { getBookingWindowSlots, isBookingWindowSlot, SCHEDULE } from './slots.ts';
 
 interface AppOptions {
   db: Database;
@@ -37,7 +37,7 @@ export function createApp({ db, now, staticDir }: AppOptions): Express {
 
   api.get('/slots', async (_req, res) => {
     const currentTime = now();
-    const taken = await getTakenSlots(db, currentTime);
+    const taken = await getTakenStartTimes(db, currentTime);
     const body: SlotList = {
       ownerTimeZone: SCHEDULE.ownerTimeZone,
       slotDurationMinutes: SCHEDULE.slotDurationMinutes,
@@ -52,7 +52,7 @@ export function createApp({ db, now, staticDir }: AppOptions): Express {
   api.post('/bookings', async (req, res) => {
     const currentTime = now();
     const request = zCreateBookingRequest.safeParse(req.body);
-    if (!request.success || !isBookableSlot(new Date(request.data.startsAt), currentTime)) {
+    if (!request.success || !isBookingWindowSlot(new Date(request.data.startsAt), currentTime)) {
       const body: ApiError = { error: 'Bad request' };
       res.status(400).json(body);
       return;

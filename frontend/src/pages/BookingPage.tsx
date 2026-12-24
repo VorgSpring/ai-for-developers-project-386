@@ -8,6 +8,7 @@ function BookingContent() {
     queryKey: slotsQueryKey,
     queryFn: fetchSlots,
     retry: false,
+    networkMode: 'always',
   });
 
   if (isPending) {

@@ -53,18 +53,20 @@ model SlotList {
 @get
 op listSlots(): SlotList | ApiError;
 
+// The patterns also reject the NUL character, which PostgreSQL cannot store in text.
 model CreateBookingRequest {
   startsAt: utcDateTime;
 
   @minLength(1)
   @maxLength(100)
-  @pattern("\\S", "Must not be blank")
+  @pattern("^[^\\x00]*[^\\s\\x00][^\\x00]*$", "Must not be blank")
   guestName: string;
 
   @format("email")
   guestEmail: string;
 
   @maxLength(500)
+  @pattern("^[^\\x00]*$")
   comment?: string;
 }
 

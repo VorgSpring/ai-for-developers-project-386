@@ -4,7 +4,7 @@ import type { Database } from './db/client.ts';
 import { bookings } from './db/schema.ts';
 
 /** Start times, in epoch milliseconds, of the slots taken since the given moment. */
-export async function getTakenSlots(db: Database, since: Date): Promise<Set<number>> {
+export async function getTakenStartTimes(db: Database, since: Date): Promise<Set<number>> {
   const rows = await db
     .select({ startsAt: bookings.startsAt })
     .from(bookings)

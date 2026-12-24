@@ -117,13 +117,14 @@ components:
           type: string
           minLength: 1
           maxLength: 100
-          pattern: \S
+          pattern: ^[^\x00]*[^\s\x00][^\x00]*$
         guestEmail:
           type: string
           format: email
         comment:
           type: string
           maxLength: 500
+          pattern: ^[^\x00]*$
     HealthError:
       type: object
       required:

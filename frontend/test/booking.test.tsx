@@ -1,4 +1,4 @@
-import { focusManager } from '@tanstack/react-query';
+import { focusManager, onlineManager } from '@tanstack/react-query';
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -52,6 +52,8 @@ function expectFilledForm() {
 
 afterEach(() => {
   focusManager.setFocused(undefined);
+  onlineManager.setOnline(true);
+  vi.restoreAllMocks();
 });
 
 describe('booking form', () => {
@@ -141,7 +143,7 @@ describe('booking form', () => {
     await submit();
 
     expect(await screen.findByText('Этот слот только что заняли')).toBeVisible();
-    expect(slot(/^09:00 - 09:30/)).toHaveTextContent('Занято');
+    await vi.waitFor(() => expect(slot(/^09:00 - 09:30/)).toHaveTextContent('Занято'));
     expect(slot(/Продолжить/)).toBeDisabled();
 
     await userEvent.click(slot(/^09:30 - 10:00/));
@@ -173,6 +175,47 @@ describe('booking form', () => {
     expect(screen.queryByText('Бронь подтверждена. До встречи!')).not.toBeInTheDocument();
     expectFilledForm();
   });
+});
+
+it('says that nothing is confirmed when the browser is offline', async () => {
+  await openForm(createServer(() => Promise.reject(new TypeError('Failed to fetch'))).fetchMock);
+  await fillForm();
+  act(() => onlineManager.setOnline(false));
+  await submit();
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Бронь не подтверждена');
+});
+
+it('stops waiting for a server that never answers', async () => {
+  const timeout = new AbortController();
+  const { fetchMock } = createServer(created);
+  await openForm((input, init) =>
+    input === '/api/slots'
+      ? fetchMock(input, init)
+      : new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new Error('Timed out')));
+        }),
+  );
+  await fillForm();
+  vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timeout.signal);
+  await submit();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  act(() => timeout.abort());
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Бронь не подтверждена');
+});
+
+it('reports a taken slot without waiting for the refreshed slots', async () => {
+  const { fetchMock } = createServer(conflict);
+  let slotRequests = 0;
+  await openForm((input, init) => {
+    if (input === '/api/slots') slotRequests += 1;
+    return slotRequests > 1 ? new Promise(() => {}) : fetchMock(input, init);
+  });
+  await fillForm();
+  await submit();
+
+  expect(await screen.findByText('Этот слот только что заняли')).toBeVisible();
 });
 
 it('warns that the slots may be out of date when a refresh fails', async () => {

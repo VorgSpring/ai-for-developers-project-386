@@ -38,15 +38,17 @@ export function BookingSteps({ slotList }: { slotList: SlotList }) {
   const refreshSlots = () => queryClient.invalidateQueries({ queryKey: slotsQueryKey });
   const booking = useMutation({
     mutationFn: createBooking,
+    // Offline, fail at once instead of sending the booking after a reconnect.
+    networkMode: 'always',
     onSuccess: () => {
       setStep('confirmed');
       void refreshSlots();
     },
-    onError: async (error) => {
+    onError: (error) => {
       if (!(error instanceof SlotUnavailableError)) return;
-      await refreshSlots();
       setStartsAt(null);
       setStep('slot');
+      void refreshSlots();
     },
   });
 

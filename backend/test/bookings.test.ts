@@ -69,6 +69,8 @@ describe('POST /api/bookings', () => {
     ['no email', { guestEmail: undefined }],
     ['an invalid email', { guestEmail: 'anna' }],
     ['a comment of 501 characters', { comment: 'я'.repeat(501) }],
+    ['a name with a NUL character', { guestName: 'Анна\u0000' }],
+    ['a comment with a NUL character', { comment: 'a\u0000b' }],
     ['no start', { startsAt: undefined }],
     ['an invalid start', { startsAt: 'tomorrow' }],
     ['a slot of today', { startsAt: '2026-03-27T13:00:00Z' }],
