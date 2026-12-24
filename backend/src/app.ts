@@ -1,6 +1,7 @@
 import {
   zCancelBookingPath,
   zCreateBookingRequest,
+  zCreateEventTypeRequest,
   type ApiError,
   type EventTypeList,
   type HealthResponse,
@@ -17,7 +18,7 @@ import {
 } from './bookings.ts';
 import type { Database } from './db/client.ts';
 import { errorHandler } from './errors.ts';
-import { getEventTypes } from './eventTypes.ts';
+import { createEventType, getEventTypes } from './eventTypes.ts';
 import { createOwnerAuth } from './ownerAuth.ts';
 import { getBookingWindowSlots, isBookingWindowSlot, SCHEDULE } from './slots.ts';
 
@@ -47,9 +48,29 @@ export function createApp({ db, now, ownerPassword, staticDir }: AppOptions): Ex
     res.status(body.status === 'ok' ? 200 : 503).json(body);
   });
 
+  const { sessionRoutes, requireOwner } = createOwnerAuth({ password: ownerPassword, now });
+  api.use('/session', sessionRoutes);
+
   api.get('/event-types', async (_req, res) => {
     const body: EventTypeList = { eventTypes: await getEventTypes(db) };
     res.json(body);
+  });
+
+  api.post('/event-types', requireOwner, async (req, res) => {
+    const request = zCreateEventTypeRequest.safeParse(req.body);
+    if (!request.success) {
+      const body: ApiError = { error: 'Bad request' };
+      res.status(400).json(body);
+      return;
+    }
+
+    const eventType = await createEventType(db, request.data, now());
+    if (!eventType) {
+      const body: ApiError = { error: 'Event type id is taken' };
+      res.status(409).json(body);
+      return;
+    }
+    res.status(201).json(eventType);
   });
 
   api.get('/slots', async (_req, res) => {
@@ -83,9 +104,6 @@ export function createApp({ db, now, ownerPassword, staticDir }: AppOptions): Ex
     }
     res.status(201).json(booking);
   });
-
-  const { sessionRoutes, requireOwner } = createOwnerAuth({ password: ownerPassword, now });
-  api.use('/session', sessionRoutes);
 
   api.get('/bookings', requireOwner, async (_req, res) => {
     const body: UpcomingBookingList = {

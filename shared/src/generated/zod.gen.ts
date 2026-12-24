@@ -32,6 +32,35 @@ export const zEventType = z.object({
 });
 
 /**
+ * Whole quarters of an hour, from 15 minutes to 4 hours.
+ */
+export const zEventTypeDuration = z.union([
+    z.literal(15),
+    z.literal(30),
+    z.literal(45),
+    z.literal(60),
+    z.literal(75),
+    z.literal(90),
+    z.literal(105),
+    z.literal(120),
+    z.literal(135),
+    z.literal(150),
+    z.literal(165),
+    z.literal(180),
+    z.literal(195),
+    z.literal(210),
+    z.literal(225),
+    z.literal(240)
+]);
+
+export const zCreateEventTypeRequest = z.object({
+    id: z.string().max(50).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+    name: z.string().min(1).max(100).regex(/^[^\x00]*[^\s\x00][^\x00]*$/),
+    description: z.string().min(1).max(500).regex(/^[^\x00]*[^\s\x00][^\x00]*$/),
+    durationMinutes: zEventTypeDuration
+});
+
+/**
  * Every event type, the oldest first.
  */
 export const zEventTypeList = z.object({
@@ -120,6 +149,13 @@ export const zCancelBookingResponse = z.void();
  * The request has succeeded.
  */
 export const zListEventTypesResponse = zEventTypeList;
+
+export const zCreateEventTypeBody = zCreateEventTypeRequest;
+
+/**
+ * The request has succeeded and a new resource has been created as a result.
+ */
+export const zCreateEventTypeResponse = zEventType;
 
 /**
  * The request has succeeded.
