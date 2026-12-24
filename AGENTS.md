@@ -19,7 +19,7 @@ Hexlet study project "Календарь звонков" (call booking). Guests 
 Run everything from the root (npm workspaces, single lockfile).
 
 - First run: copy `.env.example` to `.env`, then `npm run db:up`, `npm run db:migrate`, `npm run dev`. Dev does not apply migrations; the production server applies them on startup.
-- Full check: `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test`, `npm run build`. `npm run format` fixes formatting.
+- Full check: `npm run check`. It runs the linter, the format check, the type check, the API and frontend tests and Playwright, and starts the database itself. CI runs the same command. Run it before every PR. The production build is checked too, because Playwright runs the production image. `npm run format` fixes formatting.
 - One test file or test: `npm test -w backend -- test/app.test.ts -t "returns 503"` (same for `-w frontend`).
 - One E2E test: `npm run test:e2e -- --grep "404"`. Needs `npx playwright install chromium` once.
 

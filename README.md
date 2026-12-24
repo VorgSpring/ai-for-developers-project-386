@@ -85,6 +85,7 @@ docker run --rm -p 3000:3000 -e OWNER_PASSWORD=owner call-calendar
 | `npm run db:generate -- --name=имя`       | создать миграцию по схеме `backend/src/db/schema.ts` |
 | `npm run db:migrate`                      | применить миграции                                   |
 | `npm run contract:generate`               | создать OpenAPI, типы, Zod-схемы и SDK из TypeSpec   |
+| `npm run check`                           | все проверки сразу, эту же команду запускает CI      |
 | `npm run build`                           | собрать все части проекта                            |
 | `npm run lint`                            | проверить код ESLint                                 |
 | `npm run format` / `npm run format:check` | отформатировать код / проверить форматирование       |
@@ -92,7 +93,7 @@ docker run --rm -p 3000:3000 -e OWNER_PASSWORD=owner call-calendar
 | `npm test`                                | тесты Vitest, нужен запущенный PostgreSQL            |
 | `npm run test:e2e`                        | собрать образ и запустить тесты Playwright           |
 
-Перед первым запуском `npm run test:e2e` установите браузер: `npx playwright install chromium`.
+Перед первым запуском `npm run check` или `npm run test:e2e` установите браузер: `npx playwright install chromium`.
 
 ### Переменные окружения
 
