@@ -187,6 +187,17 @@ describe('owner routes', () => {
     expect(response.body).toEqual({ error: 'Sign in required' });
   });
 
+  it('return 401 for an expired or forged cookie', async () => {
+    const cookie = getCookie(await signIn());
+
+    const forged = await request(ownerApp).get('/').set('Cookie', cookie.replace('s%3A', 's%3A9'));
+    expect(forged.status).toBe(401);
+
+    currentTime = START + 7 * DAY_MS;
+    const expired = await request(ownerApp).get('/').set('Cookie', cookie);
+    expect(expired.status).toBe(401);
+  });
+
   it('are available to the signed-in owner', async () => {
     const response = await request(ownerApp)
       .get('/')

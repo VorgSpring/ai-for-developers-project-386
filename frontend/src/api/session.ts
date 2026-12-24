@@ -1,4 +1,5 @@
 import { zSession, type Session, type SignInRequest } from '@app/shared';
+import { assertOk } from './response.ts';
 import { REQUEST_TIMEOUT_MS } from './timeout.ts';
 
 export const sessionQueryKey = ['session'];
@@ -15,9 +16,7 @@ export class SignInRefusedError extends Error {
 
 export async function fetchSession(): Promise<Session> {
   const response = await fetch('/api/session', { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
-  if (!response.ok) {
-    throw new Error(`Unexpected response status: ${response.status}`);
-  }
+  assertOk(response);
   return zSession.parse(await response.json());
 }
 
@@ -30,9 +29,7 @@ export async function signIn(request: SignInRequest): Promise<void> {
   });
   if (response.status === 401) throw new SignInRefusedError('wrongPassword');
   if (response.status === 429) throw new SignInRefusedError('tooManyAttempts');
-  if (!response.ok) {
-    throw new Error(`Unexpected response status: ${response.status}`);
-  }
+  assertOk(response);
 }
 
 export async function signOut(): Promise<void> {
@@ -40,7 +37,5 @@ export async function signOut(): Promise<void> {
     method: 'DELETE',
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
-  if (!response.ok) {
-    throw new Error(`Unexpected response status: ${response.status}`);
-  }
+  assertOk(response);
 }
