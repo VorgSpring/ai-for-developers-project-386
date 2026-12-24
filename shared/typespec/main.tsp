@@ -22,6 +22,7 @@ model HealthError {
   database: "down";
 }
 
+// Not used by the operation below: it gives both apps one type and schema for either status code.
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "status" })
 union HealthResponse {
   ok: HealthOk,
