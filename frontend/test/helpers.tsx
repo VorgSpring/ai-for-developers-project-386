@@ -37,10 +37,14 @@ export function renderApp(
   path = '/',
   respondWithEventTypes: () => Promise<Response> = respondWithCallType,
 ) {
-  const fetchFromServer: typeof fetch = (input, init) =>
-    input instanceof Request && new URL(input.url).pathname === '/api/event-types'
-      ? respondWithEventTypes()
-      : fetchMock(input, init);
+  // The SDK sends a `Request`, while the mocks expect a path and options.
+  const fetchFromServer: typeof fetch = async (input, init) => {
+    if (!(input instanceof Request)) return fetchMock(input, init);
+    const { pathname, search } = new URL(input.url);
+    if (input.method === 'GET' && pathname === '/api/event-types') return respondWithEventTypes();
+    const body = (await input.text()) || undefined;
+    return fetchMock(pathname + search, { method: input.method, body, signal: input.signal });
+  };
   vi.stubGlobal('fetch', fetchFromServer);
   render(
     <MantineProvider env="test">

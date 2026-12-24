@@ -1,9 +1,9 @@
-import type { UpcomingBooking } from '@app/shared';
+import type { EventType, UpcomingBooking } from '@app/shared';
 import { focusManager } from '@tanstack/react-query';
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { never, renderApp } from './helpers.tsx';
+import { callType, never, region, renderApp } from './helpers.tsx';
 
 const PASSWORD = 'correct horse';
 
@@ -397,5 +397,101 @@ describe('upcoming bookings page', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось выйти');
     expect(await findSignOut()).toBeEnabled();
+  });
+});
+
+describe('event types', () => {
+  const CREATE = 'POST /api/event-types';
+  const field = (name: RegExp) => region('Новый тип встречи').getByRole('textbox', { name });
+  const create = () =>
+    userEvent.click(region('Новый тип встречи').getByRole('button', { name: /Создать/ }));
+
+  async function openEventTypes(respond?: Respond) {
+    const eventTypes: EventType[] = [callType];
+    const requests: unknown[] = [];
+    const server = createServer({ signedIn: true });
+    renderApp(
+      async (input, init) => {
+        if (`${init?.method} ${String(input)}` !== CREATE) return server.fetchMock(input, init);
+        const request = JSON.parse(String(init?.body)) as EventType;
+        requests.push(request);
+        if (respond) return respond();
+        eventTypes.push(request);
+        return Response.json(request, { status: 201 });
+      },
+      '/events',
+      async () => Response.json({ eventTypes }),
+    );
+    await screen.findByRole('cell', { name: 'Звонок' });
+    return { requests };
+  }
+
+  async function fillForm() {
+    await userEvent.type(field(/Идентификатор/), 'consultation');
+    await userEvent.type(field(/Название/), ' Консультация ');
+    await userEvent.type(field(/Описание/), 'Разбор вопроса');
+    await userEvent.selectOptions(screen.getByLabelText(/Длительность/), '60 мин');
+  }
+
+  it('creates an event type and shows it in the list', async () => {
+    const { requests } = await openEventTypes();
+    await fillForm();
+    await create();
+
+    const row = await screen.findByRole('row', { name: /Консультация/ });
+    expect(row).toHaveTextContent('consultation');
+    expect(row).toHaveTextContent('60 мин');
+    expect(row).toHaveTextContent('Разбор вопроса');
+    expect(field(/Название/)).toHaveValue('');
+    expect(requests).toEqual([
+      {
+        id: 'consultation',
+        name: 'Консультация',
+        description: 'Разбор вопроса',
+        durationMinutes: 60,
+      },
+    ]);
+  });
+
+  it('shows errors next to the invalid fields and sends nothing', async () => {
+    const { requests } = await openEventTypes();
+    await create();
+
+    expect(field(/Идентификатор/)).toHaveAccessibleDescription('Введите идентификатор');
+    expect(field(/Название/)).toHaveAccessibleDescription('Введите название');
+    expect(field(/Описание/)).toHaveAccessibleDescription('Введите описание');
+    await userEvent.type(field(/Идентификатор/), 'Звонок');
+    await create();
+
+    expect(field(/Идентификатор/)).toHaveAccessibleDescription(/строчные латинские буквы/);
+    expect(requests).toEqual([]);
+  });
+
+  it('says that the id is taken and keeps the entered data', async () => {
+    await openEventTypes(() => Response.json({ error: 'Event type id is taken' }, { status: 409 }));
+    await fillForm();
+    await create();
+
+    await expect
+      .poll(() => field(/Идентификатор/))
+      .toHaveAccessibleDescription('Такой идентификатор уже есть, выберите другой');
+    expect(field(/Название/)).toHaveValue(' Консультация ');
+  });
+
+  it('keeps the entered data when the server fails', async () => {
+    await openEventTypes(serverError);
+    await fillForm();
+    await create();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось создать тип встречи');
+    expect(field(/Описание/)).toHaveValue('Разбор вопроса');
+  });
+
+  it('asks for the password again when the session has expired', async () => {
+    await openEventTypes(() => Response.json({ error: 'Sign in required' }, { status: 401 }));
+    await fillForm();
+    await create();
+
+    expect(await findPassword()).toBeVisible();
   });
 });

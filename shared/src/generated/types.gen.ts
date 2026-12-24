@@ -23,6 +23,13 @@ export type CreateBookingRequest = {
     comment?: string;
 };
 
+export type CreateEventTypeRequest = {
+    id: string;
+    name: string;
+    description: string;
+    durationMinutes: EventTypeDuration;
+};
+
 /**
  * A kind of call that guests can book.
  */
@@ -32,6 +39,11 @@ export type EventType = {
     description: string;
     durationMinutes: number;
 };
+
+/**
+ * Whole quarters of an hour, from 15 minutes to 4 hours.
+ */
+export type EventTypeDuration = 15 | 30 | 45 | 60 | 75 | 90 | 105 | 120 | 135 | 150 | 165 | 180 | 195 | 210 | 225 | 240;
 
 /**
  * Every event type, the oldest first.
@@ -228,6 +240,43 @@ export type ListEventTypesResponses = {
 };
 
 export type ListEventTypesResponse = ListEventTypesResponses[keyof ListEventTypesResponses];
+
+export type CreateEventTypeData = {
+    body: CreateEventTypeRequest;
+    path?: never;
+    query?: never;
+    url: '/event-types';
+};
+
+export type CreateEventTypeErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: ApiError;
+    /**
+     * Access is unauthorized.
+     */
+    401: ApiError;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: ApiError;
+    /**
+     * An unexpected error response.
+     */
+    default: ApiError;
+};
+
+export type CreateEventTypeError = CreateEventTypeErrors[keyof CreateEventTypeErrors];
+
+export type CreateEventTypeResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: EventType;
+};
+
+export type CreateEventTypeResponse = CreateEventTypeResponses[keyof CreateEventTypeResponses];
 
 export type GetHealthData = {
     body?: never;

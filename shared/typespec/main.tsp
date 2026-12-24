@@ -47,6 +47,71 @@ model EventTypeList {
 @get
 op listEventTypes(): EventTypeList | ApiError;
 
+/** Whole quarters of an hour, from 15 minutes to 4 hours. */
+union EventTypeDuration {
+  15,
+  30,
+  45,
+  60,
+  75,
+  90,
+  105,
+  120,
+  135,
+  150,
+  165,
+  180,
+  195,
+  210,
+  225,
+  240,
+}
+
+// The patterns also reject the NUL character, which PostgreSQL cannot store in text.
+model CreateEventTypeRequest {
+  @maxLength(50)
+  @pattern("^[a-z0-9]+(-[a-z0-9]+)*$", "Must consist of lowercase Latin letters, digits and hyphens")
+  id: string;
+
+  @minLength(1)
+  @maxLength(100)
+  @pattern("^[^\\x00]*[^\\s\\x00][^\\x00]*$", "Must not be blank")
+  name: string;
+
+  @minLength(1)
+  @maxLength(500)
+  @pattern("^[^\\x00]*[^\\s\\x00][^\\x00]*$", "Must not be blank")
+  description: string;
+
+  durationMinutes: EventTypeDuration;
+}
+
+/** Creates an event type for the signed-in owner. */
+@route("/event-types")
+@post
+op createEventType(@body body: CreateEventTypeRequest):
+  | {
+      @statusCode _: 201;
+      @body body: EventType;
+    }
+  | {
+      @statusCode _: 400;
+      @body body: ApiError;
+    }
+  | {
+      /** The owner is not signed in. */
+      @statusCode _: 401;
+
+      @body body: ApiError;
+    }
+  | {
+      /** There is already an event type with this id. */
+      @statusCode _: 409;
+
+      @body body: ApiError;
+    }
+  | ApiError;
+
 enum SlotStatus {
   free,
   taken,

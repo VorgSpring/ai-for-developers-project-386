@@ -113,6 +113,47 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+    post:
+      operationId: createEventType
+      description: Creates an event type for the signed-in owner.
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventType'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEventTypeRequest'
   /health:
     get:
       operationId: getHealth
@@ -266,6 +307,30 @@ components:
           type: string
           maxLength: 500
           pattern: ^[^\x00]*$
+    CreateEventTypeRequest:
+      type: object
+      required:
+        - id
+        - name
+        - description
+        - durationMinutes
+      properties:
+        id:
+          type: string
+          maxLength: 50
+          pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: ^[^\x00]*[^\s\x00][^\x00]*$
+        description:
+          type: string
+          minLength: 1
+          maxLength: 500
+          pattern: ^[^\x00]*[^\s\x00][^\x00]*$
+        durationMinutes:
+          $ref: '#/components/schemas/EventTypeDuration'
     EventType:
       type: object
       required:
@@ -284,6 +349,26 @@ components:
           type: integer
           format: int32
       description: A kind of call that guests can book.
+    EventTypeDuration:
+      type: number
+      enum:
+        - 15
+        - 30
+        - 45
+        - 60
+        - 75
+        - 90
+        - 105
+        - 120
+        - 135
+        - 150
+        - 165
+        - 180
+        - 195
+        - 210
+        - 225
+        - 240
+      description: Whole quarters of an hour, from 15 minutes to 4 hours.
     EventTypeList:
       type: object
       required:

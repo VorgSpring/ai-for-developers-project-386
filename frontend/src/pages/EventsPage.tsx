@@ -1,6 +1,7 @@
 import { Alert, Box, Button, Container, Group, Title } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { fetchSession, sessionQueryKey, signOut } from '../api/session.ts';
+import { EventTypes } from '../components/EventTypes.tsx';
 import { LoadingError } from '../components/LoadingError.tsx';
 import { LoadingStatus } from '../components/LoadingStatus.tsx';
 import { OwnerTimeLabel } from '../components/OwnerTimeLabel.tsx';
@@ -25,6 +26,7 @@ function OwnerContent() {
         </Button>
       </Group>
       <UpcomingBookings />
+      <EventTypes />
     </>
   );
 }
