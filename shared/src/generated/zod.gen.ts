@@ -24,7 +24,28 @@ export const zHealthResponse = z.discriminatedUnion('status', [
     zHealthError.extend({ status: z.literal('error') })
 ]);
 
+export const zSlotStatus = z.enum(['free', 'taken']);
+
+export const zSlot = z.object({
+    startsAt: z.iso.datetime(),
+    status: zSlotStatus
+});
+
+/**
+ * Every slot of the booking window in chronological order.
+ */
+export const zSlotList = z.object({
+    ownerTimeZone: z.string(),
+    slotDurationMinutes: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
+    slots: z.array(zSlot)
+});
+
 /**
  * The request has succeeded.
  */
 export const zGetHealthResponse = zHealthOk;
+
+/**
+ * The request has succeeded.
+ */
+export const zListSlotsResponse = zSlotList;

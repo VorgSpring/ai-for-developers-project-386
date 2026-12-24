@@ -28,6 +28,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+  /slots:
+    get:
+      operationId: listSlots
+      description: Lists free and taken slots of the booking window, without any guest data.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlotList'
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
 components:
   schemas:
     ApiError:
@@ -76,6 +94,40 @@ components:
         mapping:
           ok: '#/components/schemas/HealthOk'
           error: '#/components/schemas/HealthError'
+    Slot:
+      type: object
+      required:
+        - startsAt
+        - status
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/SlotStatus'
+    SlotList:
+      type: object
+      required:
+        - ownerTimeZone
+        - slotDurationMinutes
+        - slots
+      properties:
+        ownerTimeZone:
+          type: string
+          description: IANA name of the time zone in which dates and times are shown to everyone.
+        slotDurationMinutes:
+          type: integer
+          format: int32
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Slot'
+      description: Every slot of the booking window in chronological order.
+    SlotStatus:
+      type: string
+      enum:
+        - free
+        - taken
 servers:
   - url: /api
     description: Same origin as the frontend

@@ -9,20 +9,22 @@ import { getTestDatabaseUrl } from './database-url.ts';
 const available = createDatabase(getTestDatabaseUrl());
 const unavailable = createDatabase('postgres://app:app@127.0.0.1:1/app_test');
 
+const now = () => new Date();
+
 afterAll(async () => {
   await Promise.all([available.pool.end(), unavailable.pool.end()]);
 });
 
 describe('GET /api/health', () => {
   it('returns 200 when the database is up', async () => {
-    const response = await request(createApp({ db: available.db })).get('/api/health');
+    const response = await request(createApp({ db: available.db, now })).get('/api/health');
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ status: 'ok', database: 'up' });
   });
 
   it('returns 503 when the database is down', async () => {
-    const response = await request(createApp({ db: unavailable.db })).get('/api/health');
+    const response = await request(createApp({ db: unavailable.db, now })).get('/api/health');
 
     expect(response.status).toBe(503);
     expect(response.body).toEqual({ status: 'error', database: 'down' });
@@ -31,7 +33,7 @@ describe('GET /api/health', () => {
 
 describe('API errors', () => {
   it('returns a JSON 404 for an unknown route', async () => {
-    const response = await request(createApp({ db: available.db })).get('/api/unknown');
+    const response = await request(createApp({ db: available.db, now })).get('/api/unknown');
 
     expect(response.status).toBe(404);
     expect(response.type).toBe('application/json');
@@ -39,7 +41,7 @@ describe('API errors', () => {
   });
 
   it('returns a JSON 400 for a malformed body', async () => {
-    const response = await request(createApp({ db: available.db }))
+    const response = await request(createApp({ db: available.db, now }))
       .post('/api/unknown')
       .type('json')
       .send('{');

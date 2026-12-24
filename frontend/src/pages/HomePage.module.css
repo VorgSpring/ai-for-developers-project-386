@@ -1,0 +1,6 @@
+.background {
+  height: 100%;
+  background-image:
+    radial-gradient(circle at 15% 20%, var(--mantine-color-blue-1), transparent 45%),
+    radial-gradient(circle at 80% 0%, var(--mantine-color-orange-1), transparent 40%);
+}

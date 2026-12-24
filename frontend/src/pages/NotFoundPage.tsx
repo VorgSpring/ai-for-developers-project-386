@@ -1,13 +1,15 @@
-import { Anchor, Stack, Title } from '@mantine/core';
+import { Anchor, Container, Stack, Title } from '@mantine/core';
 import { Link } from 'react-router';
 
 export function NotFoundPage() {
   return (
-    <Stack>
-      <Title order={1}>Страница не найдена</Title>
-      <Anchor component={Link} to="/">
-        На главную
-      </Anchor>
-    </Stack>
+    <Container size="lg" py="xl">
+      <Stack>
+        <Title order={1}>Страница не найдена</Title>
+        <Anchor component={Link} to="/">
+          На главную
+        </Anchor>
+      </Stack>
+    </Container>
   );
 }
