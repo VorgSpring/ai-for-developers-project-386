@@ -1,9 +1,15 @@
-import type { ApiError, HealthResponse, SlotList } from '@app/shared';
+import {
+  zCreateBookingRequest,
+  type ApiError,
+  type HealthResponse,
+  type SlotList,
+} from '@app/shared';
 import { sql } from 'drizzle-orm';
 import express, { type Express } from 'express';
+import { createBooking, getTakenStartTimes } from './bookings.ts';
 import type { Database } from './db/client.ts';
 import { errorHandler } from './errors.ts';
-import { getBookingWindowSlots, SCHEDULE } from './slots.ts';
+import { getBookingWindowSlots, isBookingWindowSlot, SCHEDULE } from './slots.ts';
 
 interface AppOptions {
   db: Database;
@@ -29,16 +35,36 @@ export function createApp({ db, now, staticDir }: AppOptions): Express {
     res.status(body.status === 'ok' ? 200 : 503).json(body);
   });
 
-  api.get('/slots', (_req, res) => {
+  api.get('/slots', async (_req, res) => {
+    const currentTime = now();
+    const taken = await getTakenStartTimes(db, currentTime);
     const body: SlotList = {
       ownerTimeZone: SCHEDULE.ownerTimeZone,
       slotDurationMinutes: SCHEDULE.slotDurationMinutes,
-      slots: getBookingWindowSlots(now()).map((startsAt) => ({
+      slots: getBookingWindowSlots(currentTime).map((startsAt) => ({
         startsAt: startsAt.toISOString(),
-        status: 'free',
+        status: taken.has(startsAt.getTime()) ? 'taken' : 'free',
       })),
     };
     res.json(body);
+  });
+
+  api.post('/bookings', async (req, res) => {
+    const currentTime = now();
+    const request = zCreateBookingRequest.safeParse(req.body);
+    if (!request.success || !isBookingWindowSlot(new Date(request.data.startsAt), currentTime)) {
+      const body: ApiError = { error: 'Bad request' };
+      res.status(400).json(body);
+      return;
+    }
+
+    const booking = await createBooking(db, request.data, currentTime);
+    if (!booking) {
+      const body: ApiError = { error: 'Slot is taken' };
+      res.status(409).json(body);
+      return;
+    }
+    res.status(201).json(booking);
   });
 
   api.use((_req, res) => {

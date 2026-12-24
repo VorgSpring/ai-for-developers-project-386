@@ -11,6 +11,7 @@ interface SlotStatusListProps {
   timeZone: string;
   selected: Slot | undefined;
   onSelect: (slot: Slot) => void;
+  onContinue: () => void;
 }
 
 export function SlotStatusList({
@@ -19,12 +20,10 @@ export function SlotStatusList({
   timeZone,
   selected,
   onSelect,
+  onContinue,
 }: SlotStatusListProps) {
   return (
     <Panel title="Статус слотов">
-      <Text size="sm" c="dimmed" mb="sm">
-        Время московское
-      </Text>
       {slots ? (
         <div className={classes.list}>
           {slots.map((slot) => (
@@ -51,7 +50,9 @@ export function SlotStatusList({
         <Button component={Link} to="/" variant="default">
           Назад
         </Button>
-        <Button disabled={!selected}>Продолжить</Button>
+        <Button disabled={!selected} onClick={onContinue}>
+          Продолжить
+        </Button>
       </Group>
     </Panel>
   );

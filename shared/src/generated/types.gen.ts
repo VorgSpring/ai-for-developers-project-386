@@ -11,6 +11,18 @@ export type ApiError = {
     error: string;
 };
 
+export type BookingConfirmation = {
+    id: string;
+    startsAt: string;
+};
+
+export type CreateBookingRequest = {
+    startsAt: string;
+    guestName: string;
+    guestEmail: string;
+    comment?: string;
+};
+
 export type HealthError = {
     status: 'error';
     database: 'down';
@@ -45,6 +57,39 @@ export type SlotList = {
 };
 
 export type SlotStatus = 'free' | 'taken';
+
+export type CreateBookingData = {
+    body: CreateBookingRequest;
+    path?: never;
+    query?: never;
+    url: '/bookings';
+};
+
+export type CreateBookingErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: ApiError;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: ApiError;
+    /**
+     * An unexpected error response.
+     */
+    default: ApiError;
+};
+
+export type CreateBookingError = CreateBookingErrors[keyof CreateBookingErrors];
+
+export type CreateBookingResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: BookingConfirmation;
+};
+
+export type CreateBookingResponse = CreateBookingResponses[keyof CreateBookingResponses];
 
 export type GetHealthData = {
     body?: never;

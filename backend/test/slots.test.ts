@@ -1,11 +1,16 @@
 import { zSlotList } from '@app/shared';
 import request from 'supertest';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { createDatabase } from '../src/db/client.ts';
+import { bookings } from '../src/db/schema.ts';
 import { getTestDatabaseUrl } from './database-url.ts';
 
 const { db, pool } = createDatabase(getTestDatabaseUrl());
+
+beforeAll(async () => {
+  await db.delete(bookings);
+});
 
 afterAll(() => pool.end());
 

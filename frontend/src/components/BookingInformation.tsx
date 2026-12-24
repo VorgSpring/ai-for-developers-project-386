@@ -7,7 +7,7 @@ import { Panel } from './Panel.tsx';
 interface BookingInformationProps {
   day: string | null;
   slots: Slot[] | undefined;
-  selected: Slot | undefined;
+  startsAt: string | undefined;
   durationMinutes: number;
   timeZone: string;
 }
@@ -15,7 +15,7 @@ interface BookingInformationProps {
 export function BookingInformation({
   day,
   slots,
-  selected,
+  startsAt,
   durationMinutes,
   timeZone,
 }: BookingInformationProps) {
@@ -23,9 +23,7 @@ export function BookingInformation({
     { label: 'Выбранная дата', value: day ? formatWeekdayAndDay(day) : 'Дата не выбрана' },
     {
       label: 'Выбранное время',
-      value: selected
-        ? formatTimeRange(selected.startsAt, durationMinutes, timeZone)
-        : 'Время не выбрано',
+      value: startsAt ? formatTimeRange(startsAt, durationMinutes, timeZone) : 'Время не выбрано',
     },
     { label: 'Свободно', value: slots ? countFree(slots) : '—' },
     { label: 'Длительность', value: `${durationMinutes} мин` },

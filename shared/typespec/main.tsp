@@ -53,6 +53,48 @@ model SlotList {
 @get
 op listSlots(): SlotList | ApiError;
 
+// The patterns also reject the NUL character, which PostgreSQL cannot store in text.
+model CreateBookingRequest {
+  startsAt: utcDateTime;
+
+  @minLength(1)
+  @maxLength(100)
+  @pattern("^[^\\x00]*[^\\s\\x00][^\\x00]*$", "Must not be blank")
+  guestName: string;
+
+  @format("email")
+  guestEmail: string;
+
+  @maxLength(500)
+  @pattern("^[^\\x00]*$")
+  comment?: string;
+}
+
+model BookingConfirmation {
+  id: string;
+  startsAt: utcDateTime;
+}
+
+/** Books a slot. Fails with 400 when `startsAt` is not a slot of the booking window. */
+@route("/bookings")
+@post
+op createBooking(@body body: CreateBookingRequest):
+  | {
+      @statusCode _: 201;
+      @body body: BookingConfirmation;
+    }
+  | {
+      @statusCode _: 400;
+      @body body: ApiError;
+    }
+  | {
+      /** The slot is already taken. */
+      @statusCode _: 409;
+
+      @body body: ApiError;
+    }
+  | ApiError;
+
 /** Reports whether the service and its database work. */
 @route("/health")
 @get

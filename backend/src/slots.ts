@@ -26,3 +26,7 @@ export function getBookingWindowSlots(now: Date): Date[] {
   }
   return slots;
 }
+
+export function isBookingWindowSlot(startsAt: Date, now: Date): boolean {
+  return getBookingWindowSlots(now).some((slot) => slot.getTime() === startsAt.getTime());
+}
