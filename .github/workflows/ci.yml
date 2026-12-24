@@ -17,6 +17,9 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm run contract:generate
+      - name: Check that the generated contract is up to date
+        run: git add --all && git diff --cached --exit-code
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck

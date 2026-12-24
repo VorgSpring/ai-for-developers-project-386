@@ -1,0 +1,82 @@
+openapi: 3.1.0
+info:
+  title: Call calendar API
+  version: 0.0.0
+tags: []
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      description: Reports whether the service and its database work.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthOk'
+        '503':
+          description: Service unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthError'
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+components:
+  schemas:
+    ApiError:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+      description: The format of every API error. It never contains internal details.
+    HealthError:
+      type: object
+      required:
+        - status
+        - database
+      properties:
+        status:
+          type: string
+          enum:
+            - error
+        database:
+          type: string
+          enum:
+            - down
+    HealthOk:
+      type: object
+      required:
+        - status
+        - database
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+        database:
+          type: string
+          enum:
+            - up
+    HealthResponse:
+      type: object
+      oneOf:
+        - $ref: '#/components/schemas/HealthOk'
+        - $ref: '#/components/schemas/HealthError'
+      discriminator:
+        propertyName: status
+        mapping:
+          ok: '#/components/schemas/HealthOk'
+          error: '#/components/schemas/HealthError'
+servers:
+  - url: /api
+    description: Same origin as the frontend
+    variables: {}

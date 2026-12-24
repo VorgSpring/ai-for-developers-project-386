@@ -20,7 +20,8 @@ Run everything from the root (npm workspaces, single lockfile).
 
 ## Architecture
 
-- `shared/` holds the API contract only: Zod schemas plus inferred types, used by both apps. It is consumed from `shared/dist`, so after editing it run `npm run build:shared` before workspace-level tests or typechecks. Root `dev`, `test`, `typecheck` and `build` already do this.
+- `shared/` holds the API contract only, used by both apps. The source is `shared/typespec/main.tsp`; `shared/openapi/` and `shared/src/generated/` (types and `z*` Zod schemas) are generated from it. To change the contract, edit the TypeSpec, run `npm run contract:generate` and commit the generated files too: CI fails if they are out of date. Never edit generated files or write contract schemas by hand.
+- `shared` is consumed from `shared/dist`, so after editing it run `npm run build:shared` before workspace-level tests or typechecks. Root `dev`, `test`, `typecheck` and `build` already do this.
 - `backend/src/server.ts` is the entrypoint; `backend/src/app.ts` (`createApp`) takes the database as an argument so tests need no open port.
 - In production one container serves both the API and `frontend/dist`. In dev, Vite proxies `/api` to the backend, so there is no CORS setup.
 - Node runs backend sources and `e2e/run.ts` directly through type stripping: relative imports need the `.ts` extension, and enums, namespaces and parameter properties are not allowed.

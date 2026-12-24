@@ -13,7 +13,7 @@
 
 - **Frontend:** React, Vite, TypeScript, Mantine, React Router, TanStack Query
 - **Backend:** Node.js, Express, TypeScript, PostgreSQL, Drizzle ORM
-- **Контракт API:** Zod-схемы в `shared/`
+- **Контракт API:** TypeSpec, из него создаются OpenAPI, типы и Zod-схемы (`@hey-api/openapi-ts`)
 - **Тесты:** Vitest, Supertest, Testing Library, Playwright
 - **Упаковка:** Docker, Docker Compose
 
@@ -45,6 +45,14 @@ npm run dev
 
 Приложение откроется на http://localhost:5173, запросы к `/api` передаются на backend.
 
+### Изменение контракта API
+
+Контракт описан в `shared/typespec/main.tsp`. Чтобы изменить его:
+
+1. Отредактируйте `shared/typespec/main.tsp`.
+2. Выполните `npm run contract:generate`. Команда создаст OpenAPI в `shared/openapi/`, а из него типы и Zod-схемы в `shared/src/generated/`.
+3. Закоммитьте TypeSpec вместе с созданными файлами. Вручную их не редактируйте: CI падает, если они не соответствуют TypeSpec.
+
 ### Запуск в Docker
 
 ```bash
@@ -62,6 +70,7 @@ docker compose up --build
 | `npm run db:down`                         | остановить контейнеры проекта, данные сохраняются    |
 | `npm run db:generate -- --name=имя`       | создать миграцию по схеме `backend/src/db/schema.ts` |
 | `npm run db:migrate`                      | применить миграции                                   |
+| `npm run contract:generate`               | создать OpenAPI, типы и Zod-схемы из TypeSpec        |
 | `npm run build`                           | собрать все части проекта                            |
 | `npm run lint`                            | проверить код ESLint                                 |
 | `npm run format` / `npm run format:check` | отформатировать код / проверить форматирование       |
