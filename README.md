@@ -1,6 +1,5 @@
 # Календарь звонков
 
-
 [![hexlet-check](https://github.com/VorgSpring/ai-for-developers-project-386/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/VorgSpring/ai-for-developers-project-386/actions)
 
 Разработайте совместно с ИИ сервис для бронирования календаря
@@ -8,22 +7,86 @@
 Учебный проект Хекслета: https://ru.hexlet.io/programs/ai-for-developers
 Как это должно работать: https://files.hexlet.app/a/2ipc5m
 
+Сейчас в репозитории технический каркас: главная страница показывает состояние API и базы данных. Бизнес-логики пока нет.
+
 ## Стек
 
-- Разное
+- **Frontend:** React, Vite, TypeScript, Mantine, React Router, TanStack Query
+- **Backend:** Node.js, Express, TypeScript, PostgreSQL, Drizzle ORM
+- **Контракт API:** Zod-схемы в `shared/`
+- **Тесты:** Vitest, Supertest, Testing Library, Playwright
+- **Упаковка:** Docker, Docker Compose
 
 ## Установка
 
-<!-- Опишите установку: клонирование, зависимости, переменные окружения -->
+Требования:
+
+- Node.js 26 (точная версия указана в `.nvmrc`)
+- Docker Engine 29 и Docker Compose 5
 
 ```bash
 git clone https://github.com/VorgSpring/ai-for-developers-project-386.git
 cd ai-for-developers-project-386
+npm ci
+cp .env.example .env
 ```
 
 ## Использование
 
-<!-- Добавьте примеры запуска и запись asciinema — именно это смотрит работодатель -->
+### Разработка
+
+В Docker работает только PostgreSQL, frontend и backend запускаются локально.
+
+```bash
+npm run db:up
+npm run db:migrate
+npm run dev
+```
+
+Приложение откроется на http://localhost:5173, запросы к `/api` передаются на backend.
+
+### Запуск в Docker
+
+```bash
+docker compose up --build
+```
+
+Приложение откроется на http://localhost:3000. Один контейнер отдаёт и frontend, и API, миграции применяются при его старте.
+
+### Команды
+
+| Команда                                   | Назначение                                           |
+| ----------------------------------------- | ---------------------------------------------------- |
+| `npm run dev`                             | frontend и backend с автоперезагрузкой               |
+| `npm run db:up`                           | запустить PostgreSQL                                 |
+| `npm run db:down`                         | остановить контейнеры проекта, данные сохраняются    |
+| `npm run db:generate -- --name=имя`       | создать миграцию по схеме `backend/src/db/schema.ts` |
+| `npm run db:migrate`                      | применить миграции                                   |
+| `npm run build`                           | собрать все части проекта                            |
+| `npm run lint`                            | проверить код ESLint                                 |
+| `npm run format` / `npm run format:check` | отформатировать код / проверить форматирование       |
+| `npm run typecheck`                       | проверить типы                                       |
+| `npm test`                                | тесты Vitest, нужен запущенный PostgreSQL            |
+| `npm run test:e2e`                        | собрать образ и запустить тесты Playwright           |
+
+Перед первым запуском `npm run test:e2e` установите браузер: `npx playwright install chromium`.
+
+### Переменные окружения
+
+Значения для разработки есть в `.env.example`.
+
+| Переменная          | По умолчанию                                 | Назначение                                    |
+| ------------------- | -------------------------------------------- | --------------------------------------------- |
+| `PORT`              | `3000`                                       | порт backend                                  |
+| `DATABASE_URL`      | нет, обязательна                             | подключение backend к базе                    |
+| `TEST_DATABASE_URL` | `postgres://app:app@localhost:5433/app_test` | база для тестов, имя заканчивается на `_test` |
+| `APP_PORT`          | `3000`                                       | порт приложения на хосте в Docker Compose     |
+| `DB_PORT`           | `5433`                                       | порт PostgreSQL на хосте                      |
+| `POSTGRES_USER`     | `app`                                        | пользователь PostgreSQL                       |
+| `POSTGRES_PASSWORD` | `app`                                        | пароль PostgreSQL                             |
+| `POSTGRES_DB`       | `app`                                        | имя основной базы                             |
+
+Пароль по умолчанию подходит только для локального запуска. Docker Compose подставляет его в `DATABASE_URL`, поэтому специальные символы в пароле нужно кодировать для URL или выбрать пароль без них.
 
 ---
 
