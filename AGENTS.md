@@ -31,6 +31,7 @@ Run everything from the root (npm workspaces, single lockfile).
 
 ## Database
 
+- Without `DATABASE_URL` the server uses an in-memory PGlite database (`backend/src/db/embedded.ts`), and without `OWNER_PASSWORD` nobody can sign in. Keep both optional: the Hexlet check runs the production image with only `PORT` set. Migrations must work in both PostgreSQL and PGlite.
 - Define tables in `backend/src/db/schema.ts`, then run `npm run db:generate -- --name=<name>` and commit everything in `backend/drizzle/`, including `meta/`.
 - Postgres is on host port 5433, not 5432.
 - Backend tests run one file at a time because they share the real `app_test` database, and fail without `npm run db:up`. The database name must end in `_test`.

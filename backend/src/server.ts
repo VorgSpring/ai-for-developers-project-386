@@ -1,18 +1,34 @@
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.ts';
 import { parseConfig } from './config.ts';
-import { createDatabase } from './db/client.ts';
+import { createDatabase, type Database } from './db/client.ts';
+import { createEmbeddedDatabase } from './db/embedded.ts';
 import { runMigrations } from './db/migrations.ts';
 import { describeError } from './errors.ts';
 
 const SHUTDOWN_TIMEOUT_MS = 8000;
 
+async function openDatabase(
+  url: string | undefined,
+  migrate: boolean,
+): Promise<{ db: Database; close: () => Promise<void> }> {
+  if (!url) {
+    console.warn('DATABASE_URL is not set: bookings are kept in memory and lost on restart');
+    return createEmbeddedDatabase();
+  }
+  const { db, pool } = createDatabase(url);
+  if (migrate) await runMigrations(db);
+  return { db, close: () => pool.end() };
+}
+
 async function start() {
   const config = parseConfig(process.env);
   const isProduction = config.NODE_ENV === 'production';
-  const { db, pool } = createDatabase(config.DATABASE_URL);
+  const { db, close } = await openDatabase(config.DATABASE_URL, isProduction);
 
-  if (isProduction) await runMigrations(db);
+  if (!config.OWNER_PASSWORD) {
+    console.warn('OWNER_PASSWORD is not set: nobody can sign in on /events');
+  }
 
   const staticDir = isProduction
     ? fileURLToPath(new URL('../../frontend/dist', import.meta.url))
@@ -38,7 +54,7 @@ async function start() {
     stopping = true;
     setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS).unref();
     server.close(async () => {
-      await pool.end();
+      await close();
       console.log('Server stopped');
       process.exit(0);
     });

@@ -129,6 +129,17 @@ describe('/api/session', () => {
   });
 });
 
+describe('without an owner password', () => {
+  it('lets nobody sign in', async () => {
+    app = createApp({ db, now });
+
+    for (const password of ['undefined', 'owner', PASSWORD]) {
+      expect((await signIn(password)).status).toBe(401);
+    }
+    expect((await request(app).get('/api/bookings')).status).toBe(401);
+  });
+});
+
 describe('sign-in attempt limit', () => {
   it('rejects even the right password after 10 failed attempts', async () => {
     await failToSignIn(10);

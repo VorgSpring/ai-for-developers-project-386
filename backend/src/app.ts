@@ -22,7 +22,8 @@ import { getBookingWindowSlots, isBookingWindowSlot, SCHEDULE } from './slots.ts
 interface AppOptions {
   db: Database;
   now: () => Date;
-  ownerPassword: string;
+  /** Without a password nobody can sign in as the owner. */
+  ownerPassword?: string;
   staticDir?: string;
 }
 

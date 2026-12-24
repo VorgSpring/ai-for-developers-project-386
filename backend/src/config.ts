@@ -1,15 +1,19 @@
 import { z } from 'zod';
 
-const OWNER_PASSWORD_ERROR = 'Set the password the calendar owner signs in with';
+const databaseUrlSchema = z.url({ protocol: /^postgres(ql)?$/ });
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
-  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
-  OWNER_PASSWORD: z.string(OWNER_PASSWORD_ERROR).min(1, OWNER_PASSWORD_ERROR),
+  DATABASE_URL: databaseUrlSchema.optional(),
+  // Docker Compose passes an empty string when the variable is not set on the host.
+  OWNER_PASSWORD: z
+    .string()
+    .optional()
+    .transform((password) => password || undefined),
 });
 
-const migrationEnvSchema = envSchema.pick({ DATABASE_URL: true });
+const migrationEnvSchema = z.object({ DATABASE_URL: databaseUrlSchema });
 
 export type Config = z.infer<typeof envSchema>;
 

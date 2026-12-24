@@ -1,4 +1,4 @@
-import { createHash, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { zSignInRequest, type ApiError, type Session } from '@app/shared';
 import cookieParser from 'cookie-parser';
 import { Router, type CookieOptions, type Request, type RequestHandler } from 'express';
@@ -8,7 +8,7 @@ const SESSION_COOKIE = 'owner_session';
 const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
 
 interface OwnerAuthOptions {
-  password: string;
+  password?: string;
   now: () => Date;
 }
 
@@ -20,7 +20,11 @@ interface OwnerAuth {
 
 const hash = (value: string) => createHash('sha256').update(value).digest();
 
-export function createOwnerAuth({ password, now }: OwnerAuthOptions): OwnerAuth {
+export function createOwnerAuth({
+  // An unknown random password keeps the owner's pages closed when none is set.
+  password = randomBytes(32).toString('hex'),
+  now,
+}: OwnerAuthOptions): OwnerAuth {
   // The key depends on the password, so changing the password ends every session.
   // A slow derivation keeps a leaked cookie from being used to guess the password.
   const signingKey = scryptSync(password, 'call-calendar owner session', 32).toString('hex');
