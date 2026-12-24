@@ -1,0 +1,17 @@
+.option {
+  height: 100%;
+  padding: var(--mantine-spacing-lg);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-lg);
+  background-color: var(--mantine-color-body);
+  box-shadow: var(--mantine-shadow-xs);
+  overflow-wrap: anywhere;
+
+  &:hover {
+    border-color: var(--mantine-primary-color-filled);
+  }
+}
+
+.description {
+  white-space: pre-line;
+}

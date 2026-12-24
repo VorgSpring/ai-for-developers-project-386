@@ -1,7 +1,17 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createSlotList, day, never, region, renderApp, renderBooking, slot } from './helpers.tsx';
+import {
+  callType,
+  chooseEventType,
+  createSlotList,
+  day,
+  never,
+  region,
+  renderApp,
+  renderBooking,
+  slot,
+} from './helpers.tsx';
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -20,9 +30,11 @@ describe('home page', () => {
 
   it('does not request anything from the API', () => {
     const fetchMock = vi.fn(never);
-    renderApp(fetchMock);
+    const respondWithEventTypes = vi.fn(() => new Promise<Response>(() => {}));
+    renderApp(fetchMock, '/', respondWithEventTypes);
 
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(respondWithEventTypes).not.toHaveBeenCalled();
   });
 });
 
@@ -39,6 +51,56 @@ describe('header', () => {
 
     await userEvent.click(header.getByRole('link', { name: 'Календарь звонков' }));
     expect(screen.getByRole('heading', { level: 1, name: 'Календарь звонков' })).toBeVisible();
+  });
+});
+
+describe('event type choice', () => {
+  it('shows the event types before the calendar', async () => {
+    renderApp(never, '/book');
+
+    const option = await screen.findByRole('button', { name: /^Звонок/ });
+    expect(option).toHaveTextContent('30 мин');
+    expect(option).toHaveTextContent('Разговор с владельцем календаря.');
+    expect(screen.queryByRole('region', { name: 'Календарь' })).not.toBeInTheDocument();
+  });
+
+  it('shows the chosen event type and lets the guest choose again', async () => {
+    await renderBooking();
+
+    expect(screen.getByText('Тип встречи:')).toHaveTextContent('Звонок');
+    await userEvent.click(screen.getByRole('button', { name: 'Изменить тип' }));
+
+    expect(screen.getByRole('button', { name: /^Звонок/ })).toBeVisible();
+    expect(screen.queryByRole('region', { name: 'Календарь' })).not.toBeInTheDocument();
+  });
+
+  it('says that there are no event types', async () => {
+    renderApp(never, '/book', async () => Response.json({ eventTypes: [] }));
+
+    expect(await screen.findByText('Владелец пока не добавил типы встреч')).toBeVisible();
+  });
+
+  it('shows the loading state', () => {
+    renderApp(never, '/book', () => new Promise(() => {}));
+
+    expect(screen.getByRole('status')).toHaveTextContent('Загружаем типы встреч');
+  });
+
+  it.each<[string, () => Promise<Response>]>([
+    ['does not respond', () => Promise.reject(new TypeError('Failed to fetch'))],
+    ['fails', async () => Response.json({ error: 'Internal server error' }, { status: 500 })],
+    ['breaks the contract', async () => Response.json({ eventTypes: 'unknown' })],
+  ])('shows an error when the server %s and loads on retry', async (_case, failure) => {
+    const respond = vi
+      .fn(async () => Response.json({ eventTypes: [callType] }))
+      .mockImplementationOnce(failure);
+    renderApp(never, '/book', respond);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось загрузить типы встреч');
+    await userEvent.click(screen.getByRole('button', { name: 'Повторить' }));
+
+    expect(await screen.findByRole('button', { name: /^Звонок/ })).toBeVisible();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
 
@@ -144,8 +206,9 @@ describe('booking page', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Календарь звонков' })).toBeVisible();
   });
 
-  it('shows the loading state', () => {
+  it('shows the loading state', async () => {
     renderApp(never, '/book');
+    await chooseEventType();
 
     expect(screen.getByRole('status')).toHaveTextContent('Загружаем слоты');
   });
@@ -164,6 +227,7 @@ describe('booking page', () => {
       .fn<typeof fetch>(async () => Response.json(createSlotList()))
       .mockImplementationOnce(failure);
     renderApp(fetchMock, '/book');
+    await chooseEventType();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось загрузить слоты');
     await userEvent.click(screen.getByRole('button', { name: 'Повторить' }));

@@ -6,6 +6,7 @@ test('guest selects a free slot starting from the home page', async ({ page }) =
   await expect(page.getByRole('heading', { level: 1, name: 'Календарь звонков' })).toBeVisible();
   await page.getByRole('main').getByRole('link', { name: 'Записаться' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Запись на звонок' })).toBeVisible();
+  await page.getByRole('button', { name: /^Звонок/ }).click();
 
   const calendar = page.getByRole('region', { name: 'Календарь' });
   await calendar
@@ -25,6 +26,7 @@ test('guest selects a free slot starting from the home page', async ({ page }) =
 
 test('guest books a slot, and the slot becomes taken', async ({ page }) => {
   await page.goto('/book');
+  await page.getByRole('button', { name: /^Звонок/ }).click();
 
   const calendar = page.getByRole('region', { name: 'Календарь' });
   // The previous test uses the first day, so book on another one.
@@ -38,6 +40,7 @@ test('guest books a slot, and the slot becomes taken', async ({ page }) => {
   await expect(page.getByText('Бронь подтверждена. До встречи!')).toBeVisible();
 
   await page.reload();
+  await page.getByRole('button', { name: /^Звонок/ }).click();
   await day.click();
 
   await expect(page.getByRole('button', { name: '10:00 - 10:30 Занято' })).toBeDisabled();
@@ -46,6 +49,7 @@ test('guest books a slot, and the slot becomes taken', async ({ page }) => {
 
 test('owner cancels a booking, and its slot becomes free again', async ({ page }) => {
   await page.goto('/book');
+  await page.getByRole('button', { name: /^Звонок/ }).click();
 
   const calendar = page.getByRole('region', { name: 'Календарь' });
   // The previous tests use the first two days.
@@ -76,6 +80,7 @@ test('owner cancels a booking, and its slot becomes free again', async ({ page }
   await expect(booking).toHaveCount(0);
 
   await page.getByRole('link', { name: 'Записаться' }).click();
+  await page.getByRole('button', { name: /^Звонок/ }).click();
   await day.click();
   await expect(page.getByRole('button', { name: '11:00 - 11:30 Свободно' })).toBeEnabled();
   await expect(day).toContainText('18 св.');
@@ -84,6 +89,7 @@ test('owner cancels a booking, and its slot becomes free again', async ({ page }
 test('booking columns are stacked on a narrow screen', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/book');
+  await page.getByRole('button', { name: /^Звонок/ }).click();
 
   const boxes = [];
   for (const name of ['Информация', 'Календарь', 'Статус слотов']) {

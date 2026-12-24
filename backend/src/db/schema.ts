@@ -1,5 +1,13 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { integer, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+
+export const eventTypes = pgTable('event_types', {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  description: text().notNull(),
+  durationMinutes: integer('duration_minutes').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+});
 
 export const bookings = pgTable(
   'bookings',

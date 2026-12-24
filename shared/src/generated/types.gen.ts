@@ -23,6 +23,23 @@ export type CreateBookingRequest = {
     comment?: string;
 };
 
+/**
+ * A kind of call that guests can book.
+ */
+export type EventType = {
+    id: string;
+    name: string;
+    description: string;
+    durationMinutes: number;
+};
+
+/**
+ * Every event type, the oldest first.
+ */
+export type EventTypeList = {
+    eventTypes: Array<EventType>;
+};
+
 export type HealthError = {
     status: 'error';
     database: 'down';
@@ -186,6 +203,31 @@ export type CancelBookingResponses = {
 };
 
 export type CancelBookingResponse = CancelBookingResponses[keyof CancelBookingResponses];
+
+export type ListEventTypesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/event-types';
+};
+
+export type ListEventTypesErrors = {
+    /**
+     * An unexpected error response.
+     */
+    default: ApiError;
+};
+
+export type ListEventTypesError = ListEventTypesErrors[keyof ListEventTypesErrors];
+
+export type ListEventTypesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: EventTypeList;
+};
+
+export type ListEventTypesResponse = ListEventTypesResponses[keyof ListEventTypesResponses];
 
 export type GetHealthData = {
     body?: never;

@@ -1,7 +1,10 @@
-import { Box, Container, Title } from '@mantine/core';
+import type { EventType } from '@app/shared';
+import { Box, Button, Container, Group, Text, Title } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { fetchSlots, slotsQueryKey } from '../api/slots.ts';
 import { BookingSteps } from '../components/BookingSteps.tsx';
+import { EventTypeChoice } from '../components/EventTypeChoice.tsx';
 import { LoadingError } from '../components/LoadingError.tsx';
 import { LoadingStatus } from '../components/LoadingStatus.tsx';
 import { OwnerTimeLabel } from '../components/OwnerTimeLabel.tsx';
@@ -32,13 +35,29 @@ function BookingContent() {
 }
 
 export function BookingPage() {
+  const [eventType, setEventType] = useState<EventType | null>(null);
+
   return (
     <Container size="lg" py="xl">
       <Title order={1}>Запись на звонок</Title>
       <Box mb="xl">
         <OwnerTimeLabel />
       </Box>
-      <BookingContent />
+      {eventType ? (
+        <>
+          <Group mb="lg">
+            <Text>
+              Тип встречи: <strong>{eventType.name}</strong>
+            </Text>
+            <Button variant="default" size="xs" onClick={() => setEventType(null)}>
+              Изменить тип
+            </Button>
+          </Group>
+          <BookingContent />
+        </>
+      ) : (
+        <EventTypeChoice onChoose={setEventType} />
+      )}
     </Container>
   );
 }

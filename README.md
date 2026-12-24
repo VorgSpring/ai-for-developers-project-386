@@ -9,7 +9,7 @@
 
 Гости бронируют звонки с одним владельцем календаря, без регистрации и переписки о свободном времени.
 
-- **Гость** на странице `/book` выбирает день и свободный слот, оставляет имя, email и, если нужно, комментарий и получает подтверждение брони. Записаться можно на 14 дней вперёд, начиная с завтрашнего.
+- **Гость** на странице `/book` выбирает тип встречи, день и свободный слот, оставляет имя, email и, если нужно, комментарий и получает подтверждение брони. Записаться можно на 14 дней вперёд, начиная с завтрашнего.
 - **Владелец** на странице `/events` входит по паролю, видит предстоящие события и может отменить любое. После отмены слот снова свободен.
 
 Звонок длится 30 минут, все даты и время показаны по московскому времени. Писем приложение не отправляет: владелец сам связывается с гостем по email.
@@ -20,7 +20,7 @@
 
 - **Frontend:** React, Vite, TypeScript, Mantine, React Router, TanStack Query
 - **Backend:** Node.js, Express, TypeScript, PostgreSQL, Drizzle ORM
-- **Контракт API:** TypeSpec, из него создаются OpenAPI, типы и Zod-схемы (`@hey-api/openapi-ts`)
+- **Контракт API:** TypeSpec, из него создаются OpenAPI, типы, Zod-схемы и клиентский SDK (`@hey-api/openapi-ts`)
 - **Тесты:** Vitest, Supertest, Testing Library, Playwright
 - **Упаковка:** Docker, Docker Compose
 
@@ -57,7 +57,7 @@ npm run dev
 Контракт описан в `shared/typespec/main.tsp`. Чтобы изменить его:
 
 1. Отредактируйте `shared/typespec/main.tsp`.
-2. Выполните `npm run contract:generate`. Команда создаст OpenAPI в `shared/openapi/`, а из него типы и Zod-схемы в `shared/src/generated/`.
+2. Выполните `npm run contract:generate`. Команда создаст OpenAPI в `shared/openapi/`, а из него типы, Zod-схемы и SDK в `shared/src/generated/`.
 3. Закоммитьте TypeSpec вместе с созданными файлами. Вручную их не редактируйте: CI падает, если они не соответствуют TypeSpec.
 
 ### Запуск в Docker
@@ -84,7 +84,7 @@ docker run --rm -p 3000:3000 -e OWNER_PASSWORD=owner call-calendar
 | `npm run db:down`                         | остановить контейнеры проекта, данные сохраняются    |
 | `npm run db:generate -- --name=имя`       | создать миграцию по схеме `backend/src/db/schema.ts` |
 | `npm run db:migrate`                      | применить миграции                                   |
-| `npm run contract:generate`               | создать OpenAPI, типы и Zod-схемы из TypeSpec        |
+| `npm run contract:generate`               | создать OpenAPI, типы, Zod-схемы и SDK из TypeSpec   |
 | `npm run build`                           | собрать все части проекта                            |
 | `npm run lint`                            | проверить код ESLint                                 |
 | `npm run format` / `npm run format:check` | отформатировать код / проверить форматирование       |
