@@ -2,6 +2,7 @@ import {
   zCancelBookingPath,
   zCreateBookingRequest,
   zCreateEventTypeRequest,
+  zListSlotsQuery,
   type ApiError,
   type EventTypeList,
   type HealthResponse,
@@ -13,14 +14,14 @@ import express, { type Express } from 'express';
 import {
   cancelBooking,
   createBooking,
-  getTakenStartTimes,
+  getTakenIntervals,
   getUpcomingBookings,
 } from './bookings.ts';
 import type { Database } from './db/client.ts';
 import { errorHandler } from './errors.ts';
-import { createEventType, getEventTypes } from './eventTypes.ts';
+import { createEventType, getEventType, getEventTypes } from './eventTypes.ts';
 import { createOwnerAuth } from './ownerAuth.ts';
-import { getBookingWindowSlots, isBookingWindowSlot, SCHEDULE } from './slots.ts';
+import { findBookingWindowSlot, getBookingWindowSlots, overlaps, SCHEDULE } from './slots.ts';
 
 interface AppOptions {
   db: Database;
@@ -73,15 +74,23 @@ export function createApp({ db, now, ownerPassword, staticDir }: AppOptions): Ex
     res.status(201).json(eventType);
   });
 
-  api.get('/slots', async (_req, res) => {
+  api.get('/slots', async (req, res) => {
+    const query = zListSlotsQuery.safeParse(req.query);
+    const eventType = query.success && (await getEventType(db, query.data.eventTypeId));
+    if (!eventType) {
+      const body: ApiError = { error: 'Event type not found' };
+      res.status(404).json(body);
+      return;
+    }
+
     const currentTime = now();
-    const taken = await getTakenStartTimes(db, currentTime);
+    const taken = await getTakenIntervals(db, currentTime);
     const body: SlotList = {
       ownerTimeZone: SCHEDULE.ownerTimeZone,
-      slotDurationMinutes: SCHEDULE.slotDurationMinutes,
-      slots: getBookingWindowSlots(currentTime).map((startsAt) => ({
-        startsAt: startsAt.toISOString(),
-        status: taken.has(startsAt.getTime()) ? 'taken' : 'free',
+      slotDurationMinutes: eventType.durationMinutes,
+      slots: getBookingWindowSlots(currentTime, eventType.durationMinutes).map((slot) => ({
+        startsAt: slot.startsAt.toISOString(),
+        status: taken.some((interval) => overlaps(interval, slot)) ? 'taken' : 'free',
       })),
     };
     res.json(body);
@@ -90,15 +99,23 @@ export function createApp({ db, now, ownerPassword, staticDir }: AppOptions): Ex
   api.post('/bookings', async (req, res) => {
     const currentTime = now();
     const request = zCreateBookingRequest.safeParse(req.body);
-    if (!request.success || !isBookingWindowSlot(new Date(request.data.startsAt), currentTime)) {
+    const eventType = request.success && (await getEventType(db, request.data.eventTypeId));
+    const slot =
+      eventType &&
+      findBookingWindowSlot(
+        new Date(request.data.startsAt),
+        currentTime,
+        eventType.durationMinutes,
+      );
+    if (!request.success || !slot) {
       const body: ApiError = { error: 'Bad request' };
       res.status(400).json(body);
       return;
     }
 
-    const booking = await createBooking(db, request.data, currentTime);
+    const booking = await createBooking(db, slot, request.data, currentTime);
     if (!booking) {
-      const body: ApiError = { error: 'Slot is taken' };
+      const body: ApiError = { error: 'Time overlaps another booking' };
       res.status(409).json(body);
       return;
     }
@@ -108,7 +125,6 @@ export function createApp({ db, now, ownerPassword, staticDir }: AppOptions): Ex
   api.get('/bookings', requireOwner, async (_req, res) => {
     const body: UpcomingBookingList = {
       ownerTimeZone: SCHEDULE.ownerTimeZone,
-      slotDurationMinutes: SCHEDULE.slotDurationMinutes,
       bookings: await getUpcomingBookings(db, now()),
     };
     res.json(body);

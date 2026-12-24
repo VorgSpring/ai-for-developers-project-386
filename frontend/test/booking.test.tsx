@@ -2,21 +2,30 @@ import { focusManager, onlineManager } from '@tanstack/react-query';
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { chooseEventType, createSlotList, day, region, renderApp, slot } from './helpers.tsx';
+import {
+  chooseEventType,
+  createSlotList,
+  day,
+  region,
+  renderApp,
+  slot,
+  SLOTS_PATH,
+} from './helpers.tsx';
 
 const SLOT = '2026-03-28T06:00:00.000Z';
 
 type Respond = () => Response | Promise<Response>;
 
 const created: Respond = () => Response.json({ id: '1', startsAt: SLOT }, { status: 201 });
-const conflict: Respond = () => Response.json({ error: 'Slot is taken' }, { status: 409 });
+const conflict: Respond = () =>
+  Response.json({ error: 'Time overlaps another booking' }, { status: 409 });
 
 /** Slots are reported as taken once a booking request has been answered with 201 or 409. */
 function createServer(respond: Respond) {
   const requests: unknown[] = [];
   let taken: string[] = [];
   const fetchMock: typeof fetch = async (input, init) => {
-    if (input === '/api/slots') return Response.json(createSlotList(taken));
+    if (input === SLOTS_PATH) return Response.json(createSlotList(taken));
     expect(input).toBe('/api/bookings');
     expect(init?.method).toBe('POST');
     requests.push(JSON.parse(String(init?.body)));
@@ -72,6 +81,7 @@ describe('booking form', () => {
     expect(await region('Информация').findByText('17')).toBeVisible();
     expect(requests).toEqual([
       {
+        eventTypeId: 'call',
         startsAt: SLOT,
         guestName: 'Анна',
         guestEmail: 'anna@example.com',
@@ -89,7 +99,7 @@ describe('booking form', () => {
 
     expect(await screen.findByText('Бронь подтверждена. До встречи!')).toBeVisible();
     expect(requests).toEqual([
-      { startsAt: SLOT, guestName: 'Анна', guestEmail: 'anna@example.com' },
+      { eventTypeId: 'call', startsAt: SLOT, guestName: 'Анна', guestEmail: 'anna@example.com' },
     ]);
   });
 
@@ -143,12 +153,12 @@ describe('booking form', () => {
     await fillForm();
     await submit();
 
-    expect(await screen.findByText('Этот слот только что заняли')).toBeVisible();
+    expect(await screen.findByText('Это время пересекается с другой встречей')).toBeVisible();
     await vi.waitFor(() => expect(slot(/^09:00 - 09:30/)).toHaveTextContent('Занято'));
     expect(slot(/Продолжить/)).toBeDisabled();
 
     await userEvent.click(slot(/^09:30 - 10:00/));
-    expect(screen.queryByText('Этот слот только что заняли')).not.toBeInTheDocument();
+    expect(screen.queryByText('Это время пересекается с другой встречей')).not.toBeInTheDocument();
     await userEvent.click(slot(/Продолжить/));
     expectFilledForm();
   });
@@ -191,7 +201,7 @@ it('stops waiting for a server that never answers', async () => {
   const timeout = new AbortController();
   const { fetchMock } = createServer(created);
   await openForm((input, init) =>
-    input === '/api/slots'
+    input === SLOTS_PATH
       ? fetchMock(input, init)
       : new Promise((_resolve, reject) => {
           init?.signal?.addEventListener('abort', () => reject(new Error('Timed out')));
@@ -210,13 +220,13 @@ it('reports a taken slot without waiting for the refreshed slots', async () => {
   const { fetchMock } = createServer(conflict);
   let slotRequests = 0;
   await openForm((input, init) => {
-    if (input === '/api/slots') slotRequests += 1;
+    if (input === SLOTS_PATH) slotRequests += 1;
     return slotRequests > 1 ? new Promise(() => {}) : fetchMock(input, init);
   });
   await fillForm();
   await submit();
 
-  expect(await screen.findByText('Этот слот только что заняли')).toBeVisible();
+  expect(await screen.findByText('Это время пересекается с другой встречей')).toBeVisible();
 });
 
 it('warns that the slots may be out of date when a refresh fails', async () => {

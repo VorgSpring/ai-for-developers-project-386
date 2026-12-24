@@ -30,6 +30,8 @@ export const callType: EventType = {
   durationMinutes: 30,
 };
 
+export const SLOTS_PATH = '/api/slots?eventTypeId=call';
+
 const respondWithCallType = async () => Response.json({ eventTypes: [callType] });
 
 export function renderApp(
@@ -63,7 +65,7 @@ export async function chooseEventType(name = /^Звонок/) {
 
 export async function renderBooking(slotList = createSlotList()) {
   renderApp(async (input) => {
-    expect(input).toBe('/api/slots');
+    expect(input).toBe(SLOTS_PATH);
     return Response.json(slotList);
   }, '/book');
   await chooseEventType();

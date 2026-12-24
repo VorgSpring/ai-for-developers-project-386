@@ -14,23 +14,6 @@ export const zBookingConfirmation = z.object({
     startsAt: z.iso.datetime()
 });
 
-export const zCreateBookingRequest = z.object({
-    startsAt: z.iso.datetime(),
-    guestName: z.string().min(1).max(100).regex(/^[^\x00]*[^\s\x00][^\x00]*$/),
-    guestEmail: z.email(),
-    comment: z.string().max(500).regex(/^[^\x00]*$/).optional()
-});
-
-/**
- * A kind of call that guests can book.
- */
-export const zEventType = z.object({
-    id: z.string(),
-    name: z.string(),
-    description: z.string(),
-    durationMinutes: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
-});
-
 /**
  * Whole quarters of an hour, from 15 minutes to 4 hours.
  */
@@ -53,11 +36,31 @@ export const zEventTypeDuration = z.union([
     z.literal(240)
 ]);
 
+export const zEventTypeId = z.string().max(50).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+
+export const zCreateBookingRequest = z.object({
+    eventTypeId: zEventTypeId,
+    startsAt: z.iso.datetime(),
+    guestName: z.string().min(1).max(100).regex(/^[^\x00]*[^\s\x00][^\x00]*$/),
+    guestEmail: z.email(),
+    comment: z.string().max(500).regex(/^[^\x00]*$/).optional()
+});
+
 export const zCreateEventTypeRequest = z.object({
-    id: z.string().max(50).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+    id: zEventTypeId,
     name: z.string().min(1).max(100).regex(/^[^\x00]*[^\s\x00][^\x00]*$/),
     description: z.string().min(1).max(500).regex(/^[^\x00]*[^\s\x00][^\x00]*$/),
     durationMinutes: zEventTypeDuration
+});
+
+/**
+ * A kind of call that guests can book.
+ */
+export const zEventType = z.object({
+    id: zEventTypeId,
+    name: z.string(),
+    description: z.string(),
+    durationMinutes: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
 });
 
 /**
@@ -98,7 +101,7 @@ export const zSlot = z.object({
 });
 
 /**
- * Every slot of the booking window in chronological order.
+ * Every slot of the booking window for one event type, in chronological order.
  */
 export const zSlotList = z.object({
     ownerTimeZone: z.string(),
@@ -108,7 +111,9 @@ export const zSlotList = z.object({
 
 export const zUpcomingBooking = z.object({
     id: z.string(),
+    eventTypeName: z.string(),
     startsAt: z.iso.datetime(),
+    durationMinutes: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
     guestName: z.string(),
     guestEmail: z.string(),
     comment: z.string().optional(),
@@ -116,11 +121,10 @@ export const zUpcomingBooking = z.object({
 });
 
 /**
- * Bookings that are not cancelled and whose slot has not started yet, the nearest first.
+ * Bookings of every event type that are not cancelled and whose slot has not started yet, the nearest first.
  */
 export const zUpcomingBookingList = z.object({
     ownerTimeZone: z.string(),
-    slotDurationMinutes: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
     bookings: z.array(zUpcomingBooking)
 });
 
@@ -178,6 +182,10 @@ export const zSignInBody = zSignInRequest;
  * There is no content to send for this request, but the headers may be useful.
  */
 export const zSignInResponse = z.void();
+
+export const zListSlotsQuery = z.object({
+    eventTypeId: zEventTypeId
+});
 
 /**
  * The request has succeeded.

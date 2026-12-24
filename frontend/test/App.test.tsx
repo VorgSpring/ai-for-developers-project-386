@@ -74,6 +74,24 @@ describe('event type choice', () => {
     expect(screen.queryByRole('region', { name: 'Календарь' })).not.toBeInTheDocument();
   });
 
+  it('shows the slots of the chosen event type', async () => {
+    const consultation = { ...callType, id: 'long', name: 'Консультация', durationMinutes: 60 };
+    renderApp(
+      async (input) => {
+        expect(input).toBe('/api/slots?eventTypeId=long');
+        return Response.json({ ...createSlotList(), slotDurationMinutes: 60 });
+      },
+      '/book',
+      async () => Response.json({ eventTypes: [callType, consultation] }),
+    );
+    await chooseEventType(/^Консультация/);
+    await screen.findByRole('region', { name: 'Календарь' });
+    await userEvent.click(day(/^28 марта/));
+
+    expect(region('Информация').getByText('60 мин')).toBeVisible();
+    expect(slot(/^09:00 - 10:00/)).toBeVisible();
+  });
+
   it('says that there are no event types', async () => {
     renderApp(never, '/book', async () => Response.json({ eventTypes: [] }));
 

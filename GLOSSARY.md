@@ -17,11 +17,11 @@ A kind of call offered by the **Owner**, with an id, a name, a description and a
 _Avoid_: Service, meeting type, category
 
 **Slot** (Слот):
-A fixed 30-minute interval within the **Working Hours** in which a call can take place. A slot is either free or taken.
+An interval within the **Working Hours** in which a call can take place. It lasts as long as the chosen **Event Type**. A slot is taken when it overlaps a **Booking** of any **Event Type**, otherwise it is free.
 _Avoid_: Time, interval, window
 
 **Booking** (Бронь):
-A **Slot** reserved by a **Guest** for a call with the **Owner**.
+A **Slot** of one **Event Type** reserved by a **Guest** for a call with the **Owner**. Bookings never overlap.
 _Avoid_: Event, appointment, meeting, reservation
 
 **Upcoming Booking** (Предстоящее событие):
@@ -33,7 +33,7 @@ The **Owner** calling off a **Booking**, which makes its **Slot** free again.
 _Avoid_: Deletion, rescheduling
 
 **Working Hours** (Рабочие часы):
-The daily period, in **Owner Time**, that is divided into **Slots**.
+The daily period, in **Owner Time**, that is divided into **Slots** of the chosen **Event Type**.
 _Avoid_: Schedule, availability
 
 **Booking Window** (Окно записи):

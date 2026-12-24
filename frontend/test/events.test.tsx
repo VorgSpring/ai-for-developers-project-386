@@ -15,6 +15,8 @@ const serverError: Respond = () =>
 
 const anna: UpcomingBooking = {
   id: 'anna',
+  eventTypeName: 'Звонок',
+  durationMinutes: 30,
   startsAt: '2026-03-28T06:00:00.000Z',
   guestName: 'Анна Петрова',
   guestEmail: 'anna@example.com',
@@ -23,7 +25,9 @@ const anna: UpcomingBooking = {
 };
 const boris: UpcomingBooking = {
   id: 'boris',
-  startsAt: '2026-03-29T14:30:00.000Z',
+  eventTypeName: 'Консультация',
+  durationMinutes: 60,
+  startsAt: '2026-03-29T14:00:00.000Z',
   guestName: 'Борис',
   guestEmail: 'boris@example.com',
   createdAt: '2026-03-27T12:00:00.000Z',
@@ -64,7 +68,6 @@ function createServer({ signedIn = false, bookings = [], failures = {} }: Server
     if (route === 'GET /api/bookings') {
       return Response.json({
         ownerTimeZone: 'Europe/Moscow',
-        slotDurationMinutes: 30,
         bookings: bookings.filter(({ id }) => !cancelled.includes(id)),
       });
     }
@@ -111,7 +114,9 @@ describe('upcoming bookings', () => {
     expect(first).toHaveTextContent('суббота, 28 марта, 09:00 - 09:30');
     expect(first).toHaveTextContent(/Создана: 28 марта 2026 г\..*00:15/);
     expect(second).toHaveTextContent('Борис');
-    expect(second).toHaveTextContent('воскресенье, 29 марта, 17:30 - 18:00');
+    expect(second).toHaveTextContent('воскресенье, 29 марта, 17:00 - 18:00');
+    expect(first).toHaveTextContent('Звонок, 30 мин');
+    expect(second).toHaveTextContent('Консультация, 60 мин');
     expect(second).not.toHaveTextContent('Комментарий');
     expect(screen.getByText('Время московское')).toBeVisible();
   });

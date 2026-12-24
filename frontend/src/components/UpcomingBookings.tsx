@@ -53,7 +53,6 @@ export function UpcomingBookings() {
             <UpcomingBookingCard
               key={booking.id}
               booking={booking}
-              durationMinutes={data.slotDurationMinutes}
               timeZone={data.ownerTimeZone}
               onNotUpcoming={() => setIsNotUpcomingNoticeShown(true)}
             />

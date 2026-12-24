@@ -9,10 +9,10 @@ import { LoadingError } from '../components/LoadingError.tsx';
 import { LoadingStatus } from '../components/LoadingStatus.tsx';
 import { OwnerTimeLabel } from '../components/OwnerTimeLabel.tsx';
 
-function BookingContent() {
+function BookingContent({ eventTypeId }: { eventTypeId: string }) {
   const { data, isPending, isError, isFetching, refetch } = useQuery({
-    queryKey: slotsQueryKey,
-    queryFn: fetchSlots,
+    queryKey: [...slotsQueryKey, eventTypeId],
+    queryFn: () => fetchSlots(eventTypeId),
     retry: false,
     networkMode: 'always',
   });
@@ -29,7 +29,7 @@ function BookingContent() {
           onRetry={() => void refetch()}
         />
       )}
-      {data && <BookingSteps slotList={data} />}
+      {data && <BookingSteps eventTypeId={eventTypeId} slotList={data} />}
     </>
   );
 }
@@ -53,7 +53,7 @@ export function BookingPage() {
               Изменить тип
             </Button>
           </Group>
-          <BookingContent />
+          <BookingContent eventTypeId={eventType.id} />
         </>
       ) : (
         <EventTypeChoice onChoose={setEventType} />
