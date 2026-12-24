@@ -64,6 +64,74 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+  /session:
+    get:
+      operationId: getSession
+      description: Reports whether the owner is signed in.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+    post:
+      operationId: signIn
+      description: Signs the owner in and sets the session cookie.
+      parameters: []
+      responses:
+        '204':
+          description: 'There is no content to send for this request, but the headers may be useful. '
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '429':
+          description: Client error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignInRequest'
+    delete:
+      operationId: signOut
+      description: Signs the owner out. Succeeds even when nobody is signed in.
+      parameters: []
+      responses:
+        '204':
+          description: 'There is no content to send for this request, but the headers may be useful. '
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /slots:
     get:
       operationId: listSlots
@@ -163,6 +231,22 @@ components:
         mapping:
           ok: '#/components/schemas/HealthOk'
           error: '#/components/schemas/HealthError'
+    Session:
+      type: object
+      required:
+        - signedIn
+      properties:
+        signedIn:
+          type: boolean
+          description: Whether the request comes from the signed-in owner.
+    SignInRequest:
+      type: object
+      required:
+        - password
+      properties:
+        password:
+          type: string
+          minLength: 1
     Slot:
       type: object
       required:

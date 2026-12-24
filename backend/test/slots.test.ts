@@ -15,7 +15,9 @@ beforeAll(async () => {
 afterAll(() => pool.end());
 
 async function getSlotsAt(now: string) {
-  const response = await request(createApp({ db, now: () => new Date(now) })).get('/api/slots');
+  const response = await request(
+    createApp({ db, now: () => new Date(now), ownerPassword: 'secret' }),
+  ).get('/api/slots');
   expect(response.status).toBe(200);
   return zSlotList.parse(response.body);
 }

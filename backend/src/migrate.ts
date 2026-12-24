@@ -1,10 +1,10 @@
-import { parseConfig } from './config.ts';
+import { parseMigrationConfig } from './config.ts';
 import { createDatabase } from './db/client.ts';
 import { runMigrations } from './db/migrations.ts';
 import { describeError } from './errors.ts';
 
 try {
-  const { db, pool } = createDatabase(parseConfig(process.env).DATABASE_URL);
+  const { db, pool } = createDatabase(parseMigrationConfig(process.env).DATABASE_URL);
   try {
     await runMigrations(db);
     console.log('Migrations applied');

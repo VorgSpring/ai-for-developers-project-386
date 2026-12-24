@@ -7,7 +7,11 @@ import { bookings } from '../src/db/schema.ts';
 import { getTestDatabaseUrl } from './database-url.ts';
 
 const { db, pool } = createDatabase(getTestDatabaseUrl());
-const app = createApp({ db, now: () => new Date('2026-03-27T12:00:00Z') });
+const app = createApp({
+  db,
+  now: () => new Date('2026-03-27T12:00:00Z'),
+  ownerPassword: 'secret',
+});
 
 const validBooking = {
   startsAt: '2026-03-28T06:00:00.000Z',

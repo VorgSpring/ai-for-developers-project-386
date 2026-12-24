@@ -36,6 +36,14 @@ export const zHealthResponse = z.discriminatedUnion('status', [
     zHealthError.extend({ status: z.literal('error') })
 ]);
 
+export const zSession = z.object({
+    signedIn: z.boolean()
+});
+
+export const zSignInRequest = z.object({
+    password: z.string().min(1)
+});
+
 export const zSlotStatus = z.enum(['free', 'taken']);
 
 export const zSlot = z.object({
@@ -63,6 +71,23 @@ export const zCreateBookingResponse = zBookingConfirmation;
  * The request has succeeded.
  */
 export const zGetHealthResponse = zHealthOk;
+
+/**
+ * There is no content to send for this request, but the headers may be useful.
+ */
+export const zSignOutResponse = z.void();
+
+/**
+ * The request has succeeded.
+ */
+export const zGetSessionResponse = zSession;
+
+export const zSignInBody = zSignInRequest;
+
+/**
+ * There is no content to send for this request, but the headers may be useful.
+ */
+export const zSignInResponse = z.void();
 
 /**
  * The request has succeeded.
