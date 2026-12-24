@@ -23,6 +23,8 @@ services:
     build: .
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@db:5432/${POSTGRES_DB:-app}
+      # The app itself reports a missing password, so the database can start without it.
+      OWNER_PASSWORD: ${OWNER_PASSWORD:-}
     ports:
       - '${APP_PORT:-3000}:3000'
     depends_on:

@@ -95,6 +95,55 @@ op createBooking(@body body: CreateBookingRequest):
     }
   | ApiError;
 
+model Session {
+  /** Whether the request comes from the signed-in owner. */
+  signedIn: boolean;
+}
+
+model SignInRequest {
+  @minLength(1)
+  password: string;
+}
+
+/** Reports whether the owner is signed in. */
+@route("/session")
+@get
+op getSession(): Session | ApiError;
+
+/** Signs the owner in and sets the session cookie. */
+@route("/session")
+@post
+op signIn(@body body: SignInRequest):
+  | {
+      @statusCode _: 204;
+    }
+  | {
+      @statusCode _: 400;
+      @body body: ApiError;
+    }
+  | {
+      /** The password is wrong. */
+      @statusCode _: 401;
+
+      @body body: ApiError;
+    }
+  | {
+      /** Too many failed attempts from this address. */
+      @statusCode _: 429;
+
+      @body body: ApiError;
+    }
+  | ApiError;
+
+/** Signs the owner out. Succeeds even when nobody is signed in. */
+@route("/session")
+@delete
+op signOut():
+  | {
+      @statusCode _: 204;
+    }
+  | ApiError;
+
 /** Reports whether the service and its database work. */
 @route("/health")
 @get

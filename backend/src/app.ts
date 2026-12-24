@@ -9,15 +9,17 @@ import express, { type Express } from 'express';
 import { createBooking, getTakenStartTimes } from './bookings.ts';
 import type { Database } from './db/client.ts';
 import { errorHandler } from './errors.ts';
+import { createOwnerAuth } from './ownerAuth.ts';
 import { getBookingWindowSlots, isBookingWindowSlot, SCHEDULE } from './slots.ts';
 
 interface AppOptions {
   db: Database;
   now: () => Date;
+  ownerPassword: string;
   staticDir?: string;
 }
 
-export function createApp({ db, now, staticDir }: AppOptions): Express {
+export function createApp({ db, now, ownerPassword, staticDir }: AppOptions): Express {
   const app = express();
   app.disable('x-powered-by');
 
@@ -66,6 +68,9 @@ export function createApp({ db, now, staticDir }: AppOptions): Express {
     }
     res.status(201).json(booking);
   });
+
+  const { sessionRoutes } = createOwnerAuth({ password: ownerPassword, now });
+  api.use('/session', sessionRoutes);
 
   api.use((_req, res) => {
     const body: ApiError = { error: 'Not found' };
